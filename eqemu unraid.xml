@@ -10,6 +10,7 @@
   <Support>https://forums.unraid.net/</Support>
   <Overview>EverQuest Emulator Server</Overview>
   <Category>Tools:Utilities</Category>
+  <TemplateURL>https://raw.githubusercontent.com/cybernine186/eqemu-unraid/refs/heads/main/eqemu-unraid.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/cybernine186/eqemu-unraid/refs/heads/main/icon.png</Icon>
   <Config Name="WebUI Port" Target="8080" Default="8080" Mode="tcp" Description="Container port exposed by the app." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
   <Config Name="Config Path" Target="/config" Default="/mnt/user/appdata/debian12-basic-app" Mode="rw" Description="Persistent configuration and appdata directory." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/debian12-basic-app</Config>
