@@ -1,0 +1,10 @@
+.git
+.github
+.gitignore
+README.md
+LICENSE
+*.md
+*.log
+.env
+.env.*
+.DS_Store

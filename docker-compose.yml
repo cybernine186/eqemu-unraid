@@ -1,0 +1,174 @@
+
+services:
+
+  #############################################
+  # EQEmu Server
+  #############################################
+  eqemu-server:
+    build:
+      context: ./eqemu
+      dockerfile: Dockerfile
+    hostname: ${SERVER_HOSTNAME:-}
+    container_name: eqemu-eqemuserver
+    restart: unless-stopped
+
+    ports:
+      - ${IP_ADDRESS}:5998:5998/tcp # Login Server (Titanium Client)
+      - ${IP_ADDRESS}:5998:5998/udp # Login Server (SoD+ Clients)
+      - ${IP_ADDRESS}:5999:5999/tcp # Client Login
+      - ${IP_ADDRESS}:5999:5999/udp # Client Login
+      - ${IP_ADDRESS}:${EQEMU_ZONES_PORT_LOW:-7000}-${EQEMU_ZONES_PORT_HIGH}:${EQEMU_ZONES_PORT_LOW:-7000}-${EQEMU_ZONES_PORT_HIGH}/udp # Zones
+      - ${IP_ADDRESS}:7778:7778/tcp # UCS
+      - ${IP_ADDRESS}:7778:7778/udp # UCS
+      - ${IP_ADDRESS}:9000:9000/tcp # Telnet TCP
+      - ${IP_ADDRESS}:9001:9001/tcp # World TCP
+      - ${IP_ADDRESS}:9001:9001/udp # World TCP
+      - ${IP_ADDRESS}:9500:9500/tcp # Query Server
+      - ${IP_ADDRESS}:9500:9500/udp # Query Server
+
+    env_file:
+      - .env
+
+    networks:
+      - eqemu-network
+
+    cap_add:
+      # This is needed for running perf traces
+      # - CAP_SYS_ADMIN
+      # For GDB traces but it has security implications
+      - SYS_PTRACE
+    cpu_shares: 900
+
+    depends_on:
+      - database
+      - qsdatabase
+
+  #############################################
+  # EQEmu Database
+  #############################################
+  database:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    container_name: eqemu-database
+    restart: unless-stopped
+
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_USER: ${EQEMU_DB_USER:-eqemu}
+      MARIADB_PASSWORD: ${EQEMU_DB_PASSWORD}
+      MARIADB_DATABASE: ${EQEMU_DB_NAME:-eqemu}
+      MARIADB_AUTO_UPGRADE: "1"
+      MYSQL_ALLOW_EMPTY_PASSWORD: NO
+
+    volumes:
+      - database_data:/var/lib/mysql
+      - database-var-log:/var/log/mysql
+
+    networks:
+      - eqemu-network
+
+
+  #############################################
+  # EQEmu Query Server Database
+  #############################################
+  qsdatabase:
+    build:
+      context: ./qsdatabase
+      dockerfile: Dockerfile
+    container_name: eqemu-qsdatabase
+    restart: unless-stopped
+
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_USER: ${EQEMU_QS_DB_USER:-eqemu_qs}
+      MARIADB_PASSWORD: ${EQEMU_QS_DB_PASSWORD}
+      MARIADB_DATABASE: ${EQEMU_QS_DB_NAME:-eqemu_qs}
+      MARIADB_AUTO_UPGRADE: "1"
+      MYSQL_ALLOW_EMPTY_PASSWORD: NO
+
+    volumes:
+      - qsdatabase_data:/var/lib/mysql
+      - qsdatabase-var-log:/var/log/mysql
+
+    networks:
+      - eqemu-network
+
+
+  #############################################
+  # PEQ PHP Editor
+  #############################################
+  peqphpeditor:
+    build:
+      context: ./peqphpeditor
+      dockerfile: Dockerfile
+    container_name: eqemu-peqphpeditor
+    restart: unless-stopped
+
+    depends_on:
+      - database
+      - qsdatabase
+
+    env_file:
+      - .env
+
+    environment:
+      DB_HOST: $EQEMU_DB_HOST
+      DB_USER: ${EQEMU_DB_USER}
+      DB_PASSWORD: ${EQEMU_DB_PASSWORD}
+      DB_NAME: ${EQEMU_DB_NAME}
+      DB_PORT: ${EQEMU_DB_PORT}
+
+    volumes:
+      - ${DATA_PATH_HOST:-./data}/peqphpeditor/logs:/var/www/html/logs
+
+    networks:
+      - eqemu-network
+
+    ports:
+      - "8081:80"
+
+  #############################################
+  # phpMyAdmin
+  #############################################
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: eqemu-phpmyadmin
+    restart: unless-stopped
+
+    depends_on:
+      - database
+      - qsdatabase
+
+    env_file:
+      - .env
+
+    environment:
+      PMA_VERBOSES: "EQEmu,Query Service"
+      PMA_HOSTS: "${EQEMU_DB_HOST:-database},${EQEMU_QS_DB_HOST:-qsdatabase}"
+      PMA_PORTS: ${EQEMU_DB_PORT},${EQEMU_QS_DB_PORT}
+      PMA_USERS: ${EQEMU_DB_USER},${EQEMU_QS_DB_USER}
+      PMA_PASSWORDS: ${EQEMU_DB_PASSWORD},${EQEMU_QS_DB_PASSWORD}
+      UPLOAD_LIMIT: 128M
+
+    ports:
+      - "8080:80"
+
+    networks:
+      - eqemu-network
+
+#############################################
+# Volumes
+#############################################
+volumes:
+  database_data:
+  database-var-log:
+  qsdatabase_data:
+  qsdatabase-var-log:
+
+#############################################
+# Networks
+#############################################
+networks:
+  eqemu-network:
+    driver: ${NETWORKS_DRIVER:-bridge}

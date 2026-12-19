@@ -1,0 +1,170 @@
+# ============================================================
+# Stage 1: Build EQEmu source
+# ============================================================
+FROM debian:12-slim AS build
+
+# ------------------------------------------------------------
+# Install build dependencies
+# ------------------------------------------------------------
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends \
+        gdb \
+        libboost-all-dev \
+		ca-certificates \
+        build-essential \
+        cmake \
+        ccache \
+        curl \
+        git \
+        libdbd-mysql-perl \
+        libio-stringy-perl \
+        libjson-perl \
+        liblua5.1-0 \
+        liblua5.1-0-dev \
+        libluabind-dev \
+        libmysql++-dev \
+        default-libmysqlclient-dev \
+        libperl-dev \
+        libsodium-dev \
+        libssl-dev \
+        libminizip-dev \
+        libtool \
+        lua5.1 \
+        ninja-build \
+        perl \
+        pkg-config \
+        unzip \
+        zip \
+        uuid-dev \
+        wget \
+        zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# ------------------------------------------------------------
+# Download source and submodules
+# ------------------------------------------------------------
+# Clone EQPVP source with submodule support
+RUN git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/EQEmu/EQEmu.git /src
+
+# ------------------------------------------------------------
+# Configure and compile
+# ------------------------------------------------------------
+WORKDIR /build
+
+RUN cmake \
+    -S /src \
+    -B /build \
+    -G "Unix Makefiles" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DEQEMU_BUILD_LOGIN=ON \
+    -DEQEMU_BUILD_LUA=ON \
+    -DEQEMU_BUILD_PERL=ON \
+    -DEQEMU_BUILD_SERVER=ON
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+ARG BUILD_JOBS=8
+
+RUN cmake --build /build \
+    --parallel ${BUILD_JOBS} \
+    --verbose \
+    2>&1 | tee /build/compile.log
+
+
+# ============================================================
+# Stage 3: EQEmu runtime
+# ============================================================
+FROM debian:12-slim AS runtime
+
+ENV TZ=America/Chicago
+ENV EQEMU_LAUNCHER=default
+
+ARG PUID=1000
+ARG PGID=1000
+
+# ------------------------------------------------------------
+# Install runtime dependencies ONLY
+# ------------------------------------------------------------
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends \
+		bash \
+        ca-certificates \
+		curl \
+		git \
+		jq \
+        libmariadb3 \
+        libssl3 \
+        libsodium23 \
+        zlib1g \
+        libluajit-5.1-2 \
+        libuv1 \
+        libuuid1 \
+        libstdc++6 \
+        libgcc-s1 \
+		mariadb-client \
+		supervisor \
+        tzdata \
+		unzip \
+    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
+    && echo "$TZ" > /etc/timezone \
+    && rm -rf /var/lib/apt/lists/*
+
+# ------------------------------------------------------------
+# Supervisor Config
+# ------------------------------------------------------------
+COPY supervisord.conf /etc/supervisor/supervisord.conf
+
+# ------------------------------------------------------------
+# Create EQEmu user
+# ------------------------------------------------------------
+RUN groupadd --gid ${PGID} eqemu && \
+    useradd \
+        --uid ${PUID} \
+        --gid ${PGID} \
+        --create-home \
+        --shell /bin/bash \
+        eqemu
+
+# ------------------------------------------------------------
+# Create server directory
+# ------------------------------------------------------------
+RUN mkdir -p /home/eqemu/server/assets/patches \
+             /home/eqemu/server/assets/opcodes \
+             /home/eqemu/server/bin \
+             /home/eqemu/server/logs \
+             /home/eqemu/server/shared \
+             /home/eqemu/server/plugins \
+             /home/eqemu/server/mods \
+             /home/eqemu/server/lua_modules \
+             /home/eqemu/server/import \
+             /home/eqemu/server/export && \
+    chown -R eqemu:eqemu /home/eqemu
+
+# ------------------------------------------------------------
+# Copy compiled EQEmu artifacts
+# ------------------------------------------------------------
+COPY --from=build --chown=eqemu:eqemu /build/bin /home/eqemu/server/bin
+COPY --from=build --chown=eqemu:eqemu /src/utils/patches/patch_*.conf /home/eqemu/server/assets/patches
+COPY --from=build --chown=eqemu:eqemu /src/utils/patches/*opcodes.conf /home/eqemu/server/assets/opcodes
+COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login.json /home/eqemu/server
+COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/*.conf /home/eqemu/server/assets/opcodes
+
+# ------------------------------------------------------------
+# Runtime configuration
+# ------------------------------------------------------------
+COPY --chown=eqemu:eqemu initialize-data.sh /usr/local/bin/initialize-data.sh
+COPY --chown=eqemu:eqemu entrypoint.sh /usr/local/bin/entrypoint.sh
+
+RUN chmod +x \
+    /usr/local/bin/initialize-data.sh \
+    /usr/local/bin/entrypoint.sh
+
+WORKDIR /home/eqemu/server
+
+USER eqemu
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/supervisord.conf"]
