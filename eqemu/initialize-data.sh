@@ -83,6 +83,11 @@ configure_eqemu() {
         --arg db_user "${EQEMU_DB_USER:-eqemu}" \
         --arg db_password "${EQEMU_DB_PASSWORD:-eqemu}" \
         --arg db_name "${EQEMU_DB_NAME:-peq}" \
+        --arg qsdb_host "${EQEMU_QS_DB_HOST:-mariadb}" \
+        --arg qsdb_port "${EQEMU_QS_DB_PORT:-3306}" \
+        --arg qsdb_user "${EQEMU_QS_DB_USER:-eqemu}" \
+        --arg qsdb_password "${EQEMU_QS_DB_PASSWORD:-eqemu}" \
+        --arg qsdb_name "${EQEMU_QS_DB_NAME:-peq}" \
         --arg world_shortname "${EQEMU_WORLD_SHORTNAME:-Akkas Docker PEQ Installer}" \
         --arg world_longname "${EQEMU_WORLD_LONGNAME:-Akkas Docker PEQ Installer}" \
         --arg world_address "${EQEMU_WORLD_ADDRESS:-127.0.0.1}" \
@@ -119,11 +124,11 @@ configure_eqemu() {
         .server.database.password = $db_password |
         .server.database.db = $db_name |
 
-        .server.qsdatabase.host = $db_host |
-        .server.qsdatabase.port = $db_port |
-        .server.qsdatabase.username = $db_user |
-        .server.qsdatabase.password = $db_password |
-        .server.qsdatabase.db = $db_name |
+        .server.qsdatabase.host = $qsdb_host |
+        .server.qsdatabase.port = $qsdb_port |
+        .server.qsdatabase.username = $qsdb_user |
+        .server.qsdatabase.password = $qsdb_password |
+        .server.qsdatabase.db = $qsdb_name |
 
         .server.world.shortname = $world_shortname |
         .server.world.longname = $world_longname |
@@ -450,11 +455,11 @@ initialize_login_config() {
     # Database configuration
     #############################################
 
-    local DB_HOST="${EQEMU_DB_HOST:-mariadb}"
-    local DB_PORT="${EQEMU_DB_PORT:-3306}"
-    local DB_NAME="${EQEMU_DB_NAME:-peq}"
-    local DB_USER="${EQEMU_DB_USER:-eqemu}"
-    local DB_PASSWORD="${EQEMU_DB_PASSWORD:-eqemu}"
+    local DB_HOST="${EQEMU_LOGIN_DB_HOST:-mariadb}"
+    local DB_PORT="${EQEMU_LOGIN_DB_PORT:-3306}"
+    local DB_NAME="${EQEMU_LOGIN_DB_NAME:-peq}"
+    local DB_USER="${EQEMU_LOGIN_DB_USER:-eqemu}"
+    local DB_PASSWORD="${EQEMU_LOGIN_DB_PASSWORD:-eqemu}"
 
     #############################################
     # Account configuration
