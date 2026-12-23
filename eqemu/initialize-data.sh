@@ -47,6 +47,11 @@ initialize_config() {
     local URL="https://raw.githubusercontent.com/EQEmuTools/eqemu-install-v2/master/eqemu_config_docker.json"
     local DESTINATION="$SERVER_DIR/eqemu_config.json"
     local TEMP_FILE="${DESTINATION}.tmp"
+	
+    echo
+    echo "#############################################"
+    echo "# Server Configuration"
+    echo "#############################################"
 
     if [[ -f "$DESTINATION" ]]; then
         echo "[INIT] Existing EQEmu configuration found. Skipping download."
@@ -70,7 +75,6 @@ configure_eqemu() {
     local CONFIG="$SERVER_DIR/eqemu_config.json"
     local TEMP_FILE="${CONFIG}.tmp"
 
-    echo "[INIT] Configuring EQEmu..."
 
     if [[ ! -f "$CONFIG" ]]; then
         echo "[ERROR] EQEmu configuration file not found."

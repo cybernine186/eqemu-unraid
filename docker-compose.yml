@@ -33,11 +33,10 @@ services:
       EQEMU_LAUNCHER: ${EQEMU_LAUNCHER:-peq}
       
     volumes:
-      #- ./server/maps:/home/eqemu/server/maps:delegated
-      #- ./server/quests:/home/eqemu/server/quests:delegated
-      #- ./server/logs:/home/eqemu/server/logs:delegated
-      - eqemu_quests:/home/eqemu/server/quests
+      - eqemu_log:/home/eqemu/server/logs
       - eqemu_maps:/home/eqemu/server/maps
+      - eqemu_quests:/home/eqemu/server/quests
+      
 
     networks:
       - eqemu-network
@@ -72,8 +71,8 @@ services:
       MYSQL_ALLOW_EMPTY_PASSWORD: NO
 
     volumes:
-      - database_data:/var/lib/mysql
-      - database-var-log:/var/log/mysql
+      - database:/var/lib/mysql
+      - database_log:/var/log/mysql
 
     networks:
       - eqemu-network
@@ -98,8 +97,8 @@ services:
       MYSQL_ALLOW_EMPTY_PASSWORD: NO
 
     volumes:
-      - qsdatabase_data:/var/lib/mysql
-      - qsdatabase-var-log:/var/log/mysql
+      - qsdatabase:/var/lib/mysql
+      - qsdatabase_log:/var/log/mysql
 
     networks:
       - eqemu-network
@@ -130,7 +129,7 @@ services:
       DB_PORT: ${EQEMU_DB_PORT}
 
     volumes:
-      - ${DATA_PATH_HOST:-./data}/peqphpeditor/logs:/var/www/html/logs
+      - peqphpeditor_log/peqphpeditor/logs:/var/www/html/logs
 
     networks:
       - eqemu-network
@@ -171,12 +170,14 @@ services:
 # Volumes
 #############################################
 volumes:
-  database_data:
-  database-var-log:
-  qsdatabase_data:
-  qsdatabase-var-log:
+  database:
+  database_log:
+  qsdatabase:
+  qsdatabase_log:
   eqemu_quests:
   eqemu_maps:
+  eqemu_log:
+  peqphpeditor_log:
 
 #############################################
 # Networks
