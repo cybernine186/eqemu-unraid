@@ -94,7 +94,7 @@ configure_eqemu() {
         --arg qsdb_name "${EQEMU_QS_DB_NAME:-peq}" \
         --arg world_shortname "${EQEMU_WORLD_SHORTNAME:-Docker PEQ Installer}" \
         --arg world_longname "${EQEMU_WORLD_LONGNAME:-Docker PEQ Installer}" \
-		--arg world_localaddress "${IP_ADDRESS}" \
+		--arg world_localaddress "${EQEMU_WORLD_LOCALADDRESS:-127.0.0.1}" \
 		--arg world_address "${EQEMU_WORLD_ADDRESS}" \
 		--arg world_maxclients "${EQEMU_WORLD_MAXCLIENTS:--1}" \
 		--arg world_locked "${EQEMU_WORLD_LOCKED:-false}" \
@@ -127,6 +127,7 @@ configure_eqemu() {
 		--arg plugins_dir "${EQEMU_PLUGINS_DIR:-quests/plugins/}" \
 		--arg lua_modules_dir "${EQEMU_LUA_MODULES_DIR:-quests/lua_modules/}" \
 		--arg zone_exe "bin/zone" \
+		--arg disable_config_checks "${EQEMU_DISABLE_CONFIG_CHECKS}" \
         '
         .server.database.host = $db_host |
         .server.database.port = $db_port |
@@ -174,7 +175,8 @@ configure_eqemu() {
         .server.zones.ports.high = $zones_port_high |
         .server.directories.plugins = $plugins_dir |
         .server.directories.lua_modules = $lua_modules_dir |
-		.server.launcher.exe = $zone_exe
+		.server.launcher.exe = $zone_exe |
+		.server.disable_config_checks = $disable_config_checks
         ' "$CONFIG" > "$TEMP_FILE"
 
     # Replace the original only after jq succeeds.

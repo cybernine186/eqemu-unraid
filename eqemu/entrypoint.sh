@@ -17,8 +17,11 @@ fi
 
 "$SERVER_DIR/bin/shared_memory"
 
-echo "[INIT] Shared memory generation completed."
+echo
+echo "#############################################"
+echo "# EQEmu Services"
+echo "#############################################"
 
-echo "[INIT] Starting EQEmu services..."
+echo "[INIT] Shared memory generation completed."
 
 exec "$@"
