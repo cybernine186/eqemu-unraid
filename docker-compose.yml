@@ -41,24 +41,30 @@ services:
     networks:
       - eqemu-network
 
-    cap_add:
-      # This is needed for running perf traces
-      # - CAP_SYS_ADMIN
-      # For GDB traces but it has security implications
-      - SYS_PTRACE
     cpu_shares: 900
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    init: true
+
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
     depends_on:
-      - database
-      - qsdatabase
+      database:
+        condition: service_healthy
+      qsdatabase:
+        condition: service_healthy
 
   #############################################
   # EQEmu Database
   #############################################
   database:
-    build:
-      context: ./database
-      dockerfile: Dockerfile
+    image: mariadb:10.11
     container_name: eqemu-database
     restart: unless-stopped
 
@@ -74,17 +80,43 @@ services:
       - database:/var/lib/mysql
       - database_log:/var/log/mysql
 
+    command:
+      - --innodb-buffer-pool-size=${MARIADB_INNODB_BUFFER_POOL_SIZE:-512M}
+      - --key-buffer-size=${MARIADB_KEY_BUFFER_SIZE:-16M}
+      - --max-allowed-packet=${MARIADB_MAX_ALLOWED_PACKET:-16M}
+      - --thread-stack=${MARIADB_THREAD_STACK:-192K}
+      - --thread-cache-size=${MARIADB_THREAD_CACHE_SIZE:-8}
+      - --max-connections=${MARIADB_MAX_CONNECTIONS:-2000}
+      - --max-user-connections=${MARIADB_MAX_USER_CONNECTIONS:-1500}
+      - --query-cache-limit=${MARIADB_QUERY_CACHE_LIMIT:-10M}
+      - --query-cache-size=${MARIADB_QUERY_CACHE_SIZE:-16M}
+      - --query-cache-type=${MARIADB_QUERY_CACHE_TYPE:-1}
+      - --query-cache-min-res-unit=${MARIADB_QUERY_CACHE_MIN_RES_UNIT:-2K}
+      - --tmp-table-size=${MARIADB_TMP_TABLE_SIZE:-16M}
+      - --join-buffer-size=${MARIADB_JOIN_BUFFER_SIZE:-1M}
+      - --log-error=/var/log/mysql/error.log
+      - --skip-external-locking
+      - --skip-name-resolve
+
     networks:
       - eqemu-network
+
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 300
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
 
   #############################################
   # EQEmu Query Server Database
   #############################################
   qsdatabase:
-    build:
-      context: ./qsdatabase
-      dockerfile: Dockerfile
+    image: mariadb:10.11
     container_name: eqemu-qsdatabase
     restart: unless-stopped
 
@@ -100,8 +132,36 @@ services:
       - qsdatabase:/var/lib/mysql
       - qsdatabase_log:/var/log/mysql
 
+    command:
+      - --innodb-buffer-pool-size=${MARIADB_QS_INNODB_BUFFER_POOL_SIZE:-256M}
+      - --key-buffer-size=${MARIADB_QS_KEY_BUFFER_SIZE:-16M}
+      - --max-allowed-packet=${MARIADB_QS_MAX_ALLOWED_PACKET:-16M}
+      - --thread-stack=${MARIADB_QS_THREAD_STACK:-192K}
+      - --thread-cache-size=${MARIADB_QS_THREAD_CACHE_SIZE:-8}
+      - --max-connections=${MARIADB_QS_MAX_CONNECTIONS:-500}
+      - --max-user-connections=${MARIADB_QS_MAX_USER_CONNECTIONS:-400}
+      - --query-cache-limit=${MARIADB_QS_QUERY_CACHE_LIMIT:-10M}
+      - --query-cache-size=${MARIADB_QS_QUERY_CACHE_SIZE:-0M}
+      - --query-cache-type=${MARIADB_QS_QUERY_CACHE_TYPE:-0}
+      - --query-cache-min-res-unit=${MARIADB_QS_QUERY_CACHE_MIN_RES_UNIT:-2K}
+      - --tmp-table-size=${MARIADB_QS_TMP_TABLE_SIZE:-16M}
+      - --join-buffer-size=${MARIADB_QS_JOIN_BUFFER_SIZE:-1M}
+      - --log-error=/var/log/mysql/error.log
+      - --skip-external-locking
+      - --skip-name-resolve
+
     networks:
       - eqemu-network
+
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 300
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
 
   #############################################
@@ -115,8 +175,10 @@ services:
     restart: unless-stopped
 
     depends_on:
-      - database
-      - qsdatabase
+      database:
+        condition: service_healthy
+      qsdatabase:
+        condition: service_healthy
 
     env_file:
       - .env
@@ -127,15 +189,28 @@ services:
       DB_PASSWORD: ${EQEMU_DB_PASSWORD}
       DB_NAME: ${EQEMU_DB_NAME}
       DB_PORT: ${EQEMU_DB_PORT}
+      GUEST_MODE_ENABLE: ${GUEST_MODE_ENABLE:-0}
+      ENABLE_USER_LOGIN: ${ENABLE_USER_LOGIN:-1}
 
     volumes:
-      - peqphpeditor_log/peqphpeditor/logs:/var/www/html/logs
+      - peqphpeditor_log:/var/www/html/logs
 
     networks:
       - eqemu-network
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    init: true
 
     ports:
-      - "8081:80"
+      - "${IP_ADDRESS:-127.0.0.1}:8081:80"
+
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\",80) ? 0 : 1);'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   #############################################
   # phpMyAdmin
@@ -146,8 +221,10 @@ services:
     restart: unless-stopped
 
     depends_on:
-      - database
-      - qsdatabase
+      database:
+        condition: service_healthy
+      qsdatabase:
+        condition: service_healthy
 
     env_file:
       - .env
@@ -161,10 +238,19 @@ services:
       UPLOAD_LIMIT: 128M
 
     ports:
-      - "8080:80"
+      - "${IP_ADDRESS:-127.0.0.1}:8080:80"
 
     networks:
       - eqemu-network
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\",80) ? 0 : 1);'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
 #############################################
 # Volumes

@@ -5,9 +5,12 @@ FROM alpine:3.22 AS source
 
 RUN apk add --no-cache git ca-certificates
 
-RUN git clone --depth 1 \
-	https://github.com/ProjectEQ/peqphpeditor.git \
-	/src
+ARG PEQ_EDITOR_REPO_REF=master
+RUN git init /src && \
+	cd /src && \
+	git remote add origin https://github.com/ProjectEQ/peqphpeditor.git && \
+	git fetch --depth 1 origin ${PEQ_EDITOR_REPO_REF} && \
+	git checkout --detach FETCH_HEAD
 
 
 # ============================================================
@@ -46,7 +49,7 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html \
 	LOG_ALL_SQL_QUERIES=0 \
 	LOG_SQL_ERRORS=0 \
 	ENABLE_USER_LOGIN=1 \
-	GUEST_MODE_ENABLE=1
+	GUEST_MODE_ENABLE=0
 
 
 # ------------------------------------------------------------

@@ -45,7 +45,13 @@ RUN apt-get update && \
 # Download source and submodules
 # ------------------------------------------------------------
 # Clone EQPVP source with submodule support
-RUN git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/EQEmu/EQEmu.git /src
+ARG EQEMU_REPO_REF=master
+RUN git init /src && \
+    cd /src && \
+    git remote add origin https://github.com/EQEmu/EQEmu.git && \
+    git fetch --depth 1 origin ${EQEMU_REPO_REF} && \
+    git checkout --detach FETCH_HEAD && \
+    git submodule update --init --depth 1 --recursive
 
 # ------------------------------------------------------------
 # Configure and compile

@@ -66,6 +66,10 @@ initialize_config() {
     # Validate JSON before installing it.
     jq empty "$TEMP_FILE"
 
+    if [[ -n "${EQEMU_CONFIG_SHA256:-}" ]]; then
+        echo "${EQEMU_CONFIG_SHA256}  ${TEMP_FILE}" | sha256sum -c -
+    fi
+
     mv "$TEMP_FILE" "$DESTINATION"
 
     echo "[INIT] EQEmu configuration downloaded successfully."
@@ -322,6 +326,14 @@ initialize_peq_database() {
         rm -rf "$TEMP_DIR"
         return 1
     fi
+
+    if [[ -z "${PEQ_DATABASE_SHA256:-}" ]]; then
+        echo "[ERROR] PEQ_DATABASE_SHA256 is required for integrity verification."
+        rm -rf "$TEMP_DIR"
+        return 1
+    fi
+
+    echo "${PEQ_DATABASE_SHA256}  ${TEMP_DIR}/peq-latest.zip" | sha256sum -c -
 
     #############################################
     # Validate and extract archive
