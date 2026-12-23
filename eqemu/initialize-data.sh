@@ -88,35 +88,41 @@ configure_eqemu() {
         --arg qsdb_user "${EQEMU_QS_DB_USER:-eqemu}" \
         --arg qsdb_password "${EQEMU_QS_DB_PASSWORD:-eqemu}" \
         --arg qsdb_name "${EQEMU_QS_DB_NAME:-peq}" \
-        --arg world_shortname "${EQEMU_WORLD_SHORTNAME:-Akkas Docker PEQ Installer}" \
-        --arg world_longname "${EQEMU_WORLD_LONGNAME:-Akkas Docker PEQ Installer}" \
-        --arg world_address "${EQEMU_WORLD_ADDRESS:-127.0.0.1}" \
+        --arg world_shortname "${EQEMU_WORLD_SHORTNAME:-Docker PEQ Installer}" \
+        --arg world_longname "${EQEMU_WORLD_LONGNAME:-Docker PEQ Installer}" \
+		--arg world_localaddress "${IP_ADDRESS}" \
+		--arg world_address "${EQEMU_WORLD_ADDRESS}" \
+		--arg world_maxclients "${EQEMU_WORLD_MAXCLIENTS:--1}" \
+		--arg world_locked "${EQEMU_WORLD_LOCKED:-false}" \
         --arg world_key "${EQEMU_WORLD_KEY:-$(head -c 256 /dev/urandom | tr -dc 'a-zA-Z0-9' | head -c 32)}" \
         --arg world_tcp_ip "${EQEMU_WORLD_TCP_IP:-0.0.0.0}" \
         --arg world_tcp_port "${EQEMU_WORLD_TCP_PORT:-9001}" \
         --arg world_telnet_ip "${EQEMU_WORLD_TELNET_IP:-0.0.0.0}" \
         --arg world_telnet_port "${EQEMU_WORLD_TELNET_PORT:-9000}" \
         --arg world_telnet_enabled "${EQEMU_WORLD_TELNET_ENABLED:-true}" \
-        --arg world_loginserver1_account "${EQEMU_WORLD_LOGIN1_ACCOUNT:-}" \
-        --arg world_loginserver1_password "${EQEMU_WORLD_LOGIN1_PASSWORD:-}" \
-        --arg world_loginserver1_legacy "${EQEMU_WORLD_LOGIN1_LEGACY:-1}" \
-        --arg world_loginserver1_host "${EQEMU_WORLD_LOGIN1_HOST:-login.eqemulator.net}" \
-        --arg world_loginserver1_port "${EQEMU_WORLD_LOGIN1_PORT:-5998}" \
-        --arg world_loginserver2_account "${EQEMU_WORLD_LOGIN2_ACCOUNT:-}" \
-        --arg world_loginserver2_password "${EQEMU_WORLD_LOGIN2_PASSWORD:-}" \
-        --arg world_loginserver2_legacy "${EQEMU_WORLD_LOGIN2_LEGACY:-1}" \
-        --arg world_loginserver2_host "${EQEMU_WORLD_LOGIN2_HOST:-127.0.0.1}" \
-        --arg world_loginserver2_port "${EQEMU_WORLD_LOGIN2_PORT:-5998}" \
-        --arg world_loginserver3_account "${EQEMU_WORLD_LOGIN3_ACCOUNT:-}" \
-        --arg world_loginserver3_password "${EQEMU_WORLD_LOGIN3_PASSWORD:-}" \
-        --arg world_loginserver3_legacy "${EQEMU_WORLD_LOGIN3_LEGACY:-1}" \
-        --arg world_loginserver3_host "${EQEMU_WORLD_LOGIN3_HOST:-login.projecteq.net}" \
-        --arg world_loginserver3_port "${EQEMU_WORLD_LOGIN3_PORT:-5998}" \
+        --arg world_loginserver1_account "${EQEMU_WORLD_LOGIN1_ACCOUNT}" \
+        --arg world_loginserver1_password "${EQEMU_WORLD_LOGIN1_PASSWORD}" \
+        --arg world_loginserver1_legacy "${EQEMU_WORLD_LOGIN1_LEGACY}" \
+        --arg world_loginserver1_host "${EQEMU_WORLD_LOGIN1_HOST}" \
+        --arg world_loginserver1_port "${EQEMU_WORLD_LOGIN1_PORT}" \
+        --arg world_loginserver2_account "${EQEMU_WORLD_LOGIN2_ACCOUNT}" \
+        --arg world_loginserver2_password "${EQEMU_WORLD_LOGIN2_PASSWORD}" \
+        --arg world_loginserver2_legacy "${EQEMU_WORLD_LOGIN2_LEGACY}" \
+        --arg world_loginserver2_host "${EQEMU_WORLD_LOGIN2_HOST}" \
+        --arg world_loginserver2_port "${EQEMU_WORLD_LOGIN2_PORT}" \
+        --arg world_loginserver3_account "${EQEMU_WORLD_LOGIN3_ACCOUNT}" \
+        --arg world_loginserver3_password "${EQEMU_WORLD_LOGIN3_PASSWORD}" \
+        --arg world_loginserver3_legacy "${EQEMU_WORLD_LOGIN3_LEGACY}" \
+        --arg world_loginserver3_host "${EQEMU_WORLD_LOGIN3_HOST}" \
+        --arg world_loginserver3_port "${EQEMU_WORLD_LOGIN3_PORT}" \
         --arg ucs_host "${EQEMU_UCS_HOST:-}" \
         --arg ucs_port "${EQEMU_UCS_PORT:-7778}" \
         --arg zones_defaultstatus "${EQEMU_ZONES_DEFAULTSTATUS:-0}" \
         --arg zones_port_low "${EQEMU_ZONES_PORT_LOW:-7000}" \
         --arg zones_port_high "${EQEMU_ZONES_PORT_HIGH:-7400}" \
+		--arg plugins_dir "${EQEMU_PLUGINS_DIR:-quests/plugins/}" \
+		--arg lua_modules_dir "${EQEMU_LUA_MODULES_DIR:-quests/lua_modules/}" \
+		--arg zone_exe "bin/zone" \
         '
         .server.database.host = $db_host |
         .server.database.port = $db_port |
@@ -132,7 +138,10 @@ configure_eqemu() {
 
         .server.world.shortname = $world_shortname |
         .server.world.longname = $world_longname |
-        .server.world.localaddress = $world_address |
+		.server.world.localaddress = $world_localaddress |
+		.server.world.address = $world_address |
+		.server.world.maxclients = $world_maxclients |
+		.server.world.locked = $world_locked |
         .server.world.key = $world_key |
         .server.world.tcp.ip = $world_tcp_ip |
         .server.world.tcp.port = $world_tcp_port |
@@ -156,10 +165,12 @@ configure_eqemu() {
         .server.world.loginserver3.port = $world_loginserver3_port |
         .server.ucs.host = $ucs_host |
         .server.ucs.port = $ucs_port |
-
         .server.zones.defaultstatus = $zones_defaultstatus |
         .server.zones.ports.low = $zones_port_low |
-        .server.zones.ports.high = $zones_port_high
+        .server.zones.ports.high = $zones_port_high |
+        .server.directories.plugins = $plugins_dir |
+        .server.directories.lua_modules = $lua_modules_dir |
+		.server.launcher.exe = $zone_exe
         ' "$CONFIG" > "$TEMP_FILE"
 
     # Replace the original only after jq succeeds.
@@ -174,7 +185,8 @@ configure_eqemu() {
 # Initialize PEQ database
 #############################################
 initialize_peq_database() {
-    local URL="https://github.com/peqarchive/peqdatabase/raw/refs/heads/main/peq-latest.zip"
+    #local URL="https://github.com/peqarchive/peqdatabase/raw/refs/heads/main/peq-latest.zip"
+    local URL="https://db.eqemu.dev/latest"
 
     local DB_HOST="${EQEMU_DB_HOST:-mariadb}"
     local DB_PORT="${EQEMU_DB_PORT:-3306}"

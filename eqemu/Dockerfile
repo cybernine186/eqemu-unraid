@@ -106,7 +106,12 @@ RUN apt-get update && \
 		mariadb-client \
 		supervisor \
         tzdata \
+		gdb \
 		unzip \
+		libdbi-perl \
+		libdbd-mysql-perl \
+		libjson-perl \
+		libnet-telnet-perl \
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
     && echo "$TZ" > /etc/timezone \
     && rm -rf /var/lib/apt/lists/*
@@ -135,11 +140,11 @@ RUN mkdir -p /home/eqemu/server/assets/patches \
              /home/eqemu/server/bin \
              /home/eqemu/server/logs \
              /home/eqemu/server/shared \
-             /home/eqemu/server/plugins \
              /home/eqemu/server/mods \
-             /home/eqemu/server/lua_modules \
              /home/eqemu/server/import \
-             /home/eqemu/server/export && \
+             /home/eqemu/server/export \
+             /home/eqemu/server/maps \
+             /home/eqemu/server/quests && \
     chown -R eqemu:eqemu /home/eqemu
 
 # ------------------------------------------------------------
@@ -148,6 +153,7 @@ RUN mkdir -p /home/eqemu/server/assets/patches \
 COPY --from=build --chown=eqemu:eqemu /build/bin /home/eqemu/server/bin
 COPY --from=build --chown=eqemu:eqemu /src/utils/patches/patch_*.conf /home/eqemu/server/assets/patches
 COPY --from=build --chown=eqemu:eqemu /src/utils/patches/*opcodes.conf /home/eqemu/server/assets/opcodes
+COPY --from=build --chown=eqemu:eqemu /src/utils/mods/* /home/eqemu/server/mods
 COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login.json /home/eqemu/server
 COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/*.conf /home/eqemu/server/assets/opcodes
 

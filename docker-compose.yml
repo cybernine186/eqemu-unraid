@@ -17,7 +17,7 @@ services:
       - ${IP_ADDRESS}:5998:5998/udp # Login Server (SoD+ Clients)
       - ${IP_ADDRESS}:5999:5999/tcp # Client Login
       - ${IP_ADDRESS}:5999:5999/udp # Client Login
-      - ${IP_ADDRESS}:${EQEMU_ZONES_PORT_LOW:-7000}-${EQEMU_ZONES_PORT_HIGH}:${EQEMU_ZONES_PORT_LOW:-7000}-${EQEMU_ZONES_PORT_HIGH}/udp # Zones
+      - ${IP_ADDRESS}:${EQEMU_ZONES_PORT_LOW:-7000}-${EQEMU_ZONES_PORT_HIGH:-7400}:${EQEMU_ZONES_PORT_LOW:-7000}-${EQEMU_ZONES_PORT_HIGH:-7400}/udp # Zones
       - ${IP_ADDRESS}:7778:7778/tcp # UCS
       - ${IP_ADDRESS}:7778:7778/udp # UCS
       - ${IP_ADDRESS}:9000:9000/tcp # Telnet TCP
@@ -28,6 +28,16 @@ services:
 
     env_file:
       - .env
+
+    environment:
+      EQEMU_LAUNCHER: ${EQEMU_LAUNCHER:-peq}
+      
+    volumes:
+      #- ./server/maps:/home/eqemu/server/maps:delegated
+      #- ./server/quests:/home/eqemu/server/quests:delegated
+      #- ./server/logs:/home/eqemu/server/logs:delegated
+      - eqemu_quests:/home/eqemu/server/quests
+      - eqemu_maps:/home/eqemu/server/maps
 
     networks:
       - eqemu-network
@@ -165,6 +175,8 @@ volumes:
   database-var-log:
   qsdatabase_data:
   qsdatabase-var-log:
+  eqemu_quests:
+  eqemu_maps:
 
 #############################################
 # Networks
