@@ -18,6 +18,10 @@ UMASK="${UMASK:-022}"
 FIX_PERMISSIONS="${FIX_PERMISSIONS:-false}"
 
 initialize_eqemu() {
+    for DIR in logs maps quests shared assets mods import export; do
+        mkdir -p "$SERVER_DIR/$DIR"
+    done
+
     if [[ -x "/usr/local/bin/initialize-data.sh" ]]; then
         echo "[INIT] Initializing EQEmu data..."
         /usr/local/bin/initialize-data.sh
@@ -131,15 +135,14 @@ if [[ "$(id -u)" -eq 0 ]]; then
 
         TARGET="$SERVER_DIR/$DIR"
 
-        mkdir -p "$TARGET"
+        if [[ -d "$TARGET" ]]; then
+            # Existing bind mounts need ownership adjusted before EQEmu starts.
+            chown "$PUID:$PGID" "$TARGET"
 
-        # Correct the directory itself on every startup.
-        chown "$PUID:$PGID" "$TARGET"
-
-        # Optionally correct all existing files and subdirectories.
-        if [[ "$FIX_PERMISSIONS" == "true" ]]; then
-            echo "[INIT] Recursively fixing permissions: $TARGET"
-            chown -R "$PUID:$PGID" "$TARGET"
+            if [[ "$FIX_PERMISSIONS" == "true" ]]; then
+                echo "[INIT] Recursively fixing permissions: $TARGET"
+                chown -R "$PUID:$PGID" "$TARGET"
+            fi
         fi
 
     done
@@ -172,8 +175,10 @@ if [[ "$(id -u)" -eq 0 ]]; then
     echo "[INIT] Directory ownership:"
     stat -c '%n %u:%g %a' "$SERVER_DIR"
 
-    for DIR in logs maps quests assets mods import export; do
-        stat -c '%n %u:%g %a' "$SERVER_DIR/$DIR"
+    for DIR in logs maps quests shared assets mods import export; do
+        if [[ -d "$SERVER_DIR/$DIR" ]]; then
+            stat -c '%n %u:%g %a' "$SERVER_DIR/$DIR"
+        fi
     done
 
     # Initialize application data as EQEmu, then leave Supervisor
