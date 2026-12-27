@@ -116,6 +116,7 @@ RUN apt-get update && \
 		supervisor \
         tzdata \
 		gdb \
+		gosu \
 		unzip \
 		libdbi-perl \
 		libdbd-mysql-perl \
@@ -182,7 +183,6 @@ RUN chmod +x \
     /usr/local/bin/initialize-data.sh \
     /usr/local/bin/entrypoint.sh
 
-USER eqemu
 WORKDIR /home/eqemu/server
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
