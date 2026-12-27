@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<Container version="2">
+	<Name>EQEmu Database</Name>
+	<Repository>mariadb:10.11</Repository>
+	<Registry>https://hub.docker.com/_/mariadb</Registry>
+	<Network>bridge</Network>
+	<Shell>bash</Shell>
+	<Privileged>false</Privileged>
+	<Support>https://github.com/cybernine186/</Support>
+	<Project>https://github.com/cybernine186/eqemu-unraid/</Project>
+	<ReadMe>https://github.com/cybernine186/eqemu-unraid/main/mariadb/README.md</ReadMe>
+	<Overview>MariaDB is the open-source fork of MySQL that is configured specifically for the game server eqemu. This template runs the official mariadb image on the lts tag, so it follows MariaDB's long-term support line, with the server on port 3306.&#13;
+&#13;
+The databases live in /var/lib/mysql, which is mapped to appdata. When the lts tag moves to a newer release, the container upgrades the system tables by itself on the next start, after it has saved a copy of them.&#13;
+&#13;
+A health check runs every 30 seconds, so the Docker tab shows whether the server is ready.&#13;
+&#13;
+Set the root password before the first start. MariaDB reads it only when it creates the databases. The optional fields create a database and a user for one app on the same first start.&#13;
+&#13;
+Detailed README (first start, connecting, backups, upgrades): https://github.com/junkerderprovinz/Unraid-apps/blob/main/mariadb/README.md</Overview>
+	<Category>Tools:Utilities</Category>
+	<TemplateURL>https://raw.githubusercontent.com/cybernine186/eqemu-unraid/main/mariadb/mariadb.xml</TemplateURL>
+	<Icon>https://raw.githubusercontent.com/cybernine186/eqemu-unraid/main/mariadb/icon.png</Icon>
+	<ExtraParams>--cpu-shares=2048 --memory-reservation=2g --oom-score-adj=-500 --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=30s --health-start-period=60s --health-timeout=5s --health-retries=3</ExtraParams>
+	<PostArgs>--max-connections=2000 --max-user-connections=1500 --key-buffer-size=16M --max-allowed-packet=16M --thread-stack=192K --thread-cache-size=8 --query-cache-limit=10M --query-cache-size=16M --query-cache-type=1 --query-cache-min-res-unit=2K --tmp-table-size=16M --max-heap-table-size=16M --join-buffer-size=1M --skip-external-locking --skip-name-resolve</PostArgs>
+	<Requires>Set the root password below before the first start. MariaDB reads it only when it creates the databases, so changing it here later has no effect. Generate one in the Unraid terminal with: openssl rand -hex 24</Requires>
+	<Config Name="MariaDB Port"
+	        Target="3306"
+	        Default="3306"
+	        Mode="tcp"
+	        Description="Where apps and clients such as the eqemu server connect."
+	        Type="Port"
+	        Display="always"
+	        Required="true"
+	        Mask="false"/>
+	<Config Name="Data"
+	        Target="/var/lib/mysql"
+	        Default="/mnt/user/appdata/mariadb"
+	        Mode="rw"
+	        Description="Every database. Keep it mapped, and keep it on a pool such as the cache rather than the array."
+	        Type="Path"
+	        Display="always"
+	        Required="true"
+	        Mask="false"/>
+	<Config Name="Root Password"
+	        Target="MARIADB_ROOT_PASSWORD"
+	        Default=""
+	        Mode=""
+	        Description="Required. The password of the root user. Read only on the very first start, when the databases are created. To change it later, use ALTER USER in the mariadb client. Generate one with: openssl rand -hex 24"
+	        Type="Variable"
+	        Display="always"
+	        Required="true"
+	        Mask="true"/>
+	<Config Name="Database"
+	        Target="MARIADB_DATABASE"
+	        Default="eqemu"
+	        Mode=""
+	        Description="A database created on the first start, for example for the app that uses this server."
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="User"
+	        Target="MARIADB_USER"
+	        Default="eqemu"
+	        Mode=""
+	        Description="A user created on the first start, with full rights on the database above."
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="User Password"
+	        Target="MARIADB_PASSWORD"
+	        Default=""
+	        Mode=""
+	        Description="The password of the user above. Needed when you set a user."
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="true"/>
+	<Config Name="Auto Upgrade"
+	        Target="MARIADB_AUTO_UPGRADE"
+	        Default="1"
+	        Mode=""
+	        Description="With 1, the container upgrades the system tables on the first start after a new release of the lts line, and saves a copy of them first."
+	        Type="Variable"
+	        Display="advanced"
+	        Required="false"
+	        Mask="false"/>
+</Container>

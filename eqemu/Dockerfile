@@ -87,7 +87,9 @@ ENV TZ=America/Chicago
 ENV EQEMU_LAUNCHER=default
 
 ARG PUID=1000
+ENV PUID=${PUID}
 ARG PGID=1000
+ENV PGID=${PGID}
 
 # ------------------------------------------------------------
 # Install runtime dependencies ONLY
@@ -110,6 +112,7 @@ RUN apt-get update && \
         libstdc++6 \
         libgcc-s1 \
 		mariadb-client \
+		sudo \
 		supervisor \
         tzdata \
 		gdb \
@@ -137,6 +140,12 @@ RUN groupadd --gid ${PGID} eqemu && \
         --create-home \
         --shell /bin/bash \
         eqemu
+
+# ------------------------------------------------------------
+# add eqemu to sudoers
+# ------------------------------------------------------------
+RUN echo "eqemu ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/user && \
+    chmod 0440 /etc/sudoers.d/user
 
 # ------------------------------------------------------------
 # Create server directory
@@ -173,9 +182,8 @@ RUN chmod +x \
     /usr/local/bin/initialize-data.sh \
     /usr/local/bin/entrypoint.sh
 
-WORKDIR /home/eqemu/server
-
 USER eqemu
+WORKDIR /home/eqemu/server
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
