@@ -85,6 +85,7 @@ FROM debian:12-slim AS runtime
 
 ENV TZ=America/Chicago
 ENV EQEMU_LAUNCHER=default
+ENV UMASK=022
 
 ARG PUID=1000
 ENV PUID=${PUID}
@@ -112,7 +113,6 @@ RUN apt-get update && \
         libstdc++6 \
         libgcc-s1 \
 		mariadb-client \
-		sudo \
 		supervisor \
         tzdata \
 		gdb \
@@ -141,12 +141,6 @@ RUN groupadd --gid ${PGID} eqemu && \
         --create-home \
         --shell /bin/bash \
         eqemu
-
-# ------------------------------------------------------------
-# add eqemu to sudoers
-# ------------------------------------------------------------
-RUN echo "eqemu ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/user && \
-    chmod 0440 /etc/sudoers.d/user
 
 # ------------------------------------------------------------
 # Create server directory

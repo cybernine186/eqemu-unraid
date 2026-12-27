@@ -17,12 +17,44 @@ UMASK="${UMASK:-022}"
 # Recursively repair existing files when explicitly enabled.
 FIX_PERMISSIONS="${FIX_PERMISSIONS:-false}"
 
+initialize_eqemu() {
+    if [[ -x "/usr/local/bin/initialize-data.sh" ]]; then
+        echo "[INIT] Initializing EQEmu data..."
+        /usr/local/bin/initialize-data.sh
+    fi
+
+    if [[ -x "$SERVER_DIR/bin/shared_memory" ]]; then
+        echo "[INIT] Initializing EQEmu shared memory..."
+        cd "$SERVER_DIR"
+        "$SERVER_DIR/bin/shared_memory"
+    else
+        echo "[WARNING] shared_memory executable not found."
+    fi
+}
+
+start_container_command() {
+    echo "[INIT] Starting container command..."
+    cd "$SERVER_DIR"
+
+    if [[ "$#" -eq 0 ]]; then
+        echo "[ERROR] No CMD was provided to the entrypoint."
+        exit 1
+    fi
+
+    exec "$@"
+}
+
 # ============================================================
 # Validate runtime settings
 # ============================================================
 
 if ! [[ "$PUID" =~ ^[0-9]+$ ]]; then
     echo "[ERROR] PUID must be numeric: $PUID"
+    exit 1
+fi
+
+if [[ "$PUID" -eq 0 ]]; then
+    echo "[ERROR] PUID must be non-zero so EQEmu services do not run as root."
     exit 1
 fi
 
@@ -95,7 +127,7 @@ if [[ "$(id -u)" -eq 0 ]]; then
     # Ensure data directories exist and have correct ownership
     # --------------------------------------------------------
 
-    for DIR in logs maps quests assets mods import export; do
+    for DIR in logs maps quests shared assets mods import export; do
 
         TARGET="$SERVER_DIR/$DIR"
 
@@ -144,13 +176,13 @@ if [[ "$(id -u)" -eq 0 ]]; then
         stat -c '%n %u:%g %a' "$SERVER_DIR/$DIR"
     done
 
-    # --------------------------------------------------------
-    # Drop privileges and re-execute this entrypoint
-    # --------------------------------------------------------
-
-    echo "[INIT] Dropping privileges to $PUID:$PGID..."
-
-    exec gosu "$PUID:$PGID" "$0" "$@"
+    # Initialize application data as EQEmu, then leave Supervisor
+    # running as root so it can open Docker log streams and drop
+    # each managed program to the configured EQEmu account.
+    umask "$UMASK"
+    echo "[INIT] Initializing data as $EQEMU_USER ($PUID:$PGID)..."
+    gosu "$EQEMU_USER" "$0" --initialize-only
+    start_container_command "$@"
 
 fi
 
@@ -163,40 +195,17 @@ umask "$UMASK"
 echo "[INIT] Running as:"
 id
 
-echo "[INIT] Effective umask: $(umask)"
-
-# ============================================================
-# Initialize EQEmu data
-# ============================================================
-
-if [[ -x "/usr/local/bin/initialize-data.sh" ]]; then
-    echo "[INIT] Initializing EQEmu data..."
-    /usr/local/bin/initialize-data.sh
-fi
-
-# ============================================================
-# Initialize shared memory
-# ============================================================
-
-if [[ -x "$SERVER_DIR/bin/shared_memory" ]]; then
-    echo "[INIT] Initializing EQEmu shared memory..."
-    cd "$SERVER_DIR"
-    "$SERVER_DIR/bin/shared_memory"
-else
-    echo "[WARNING] shared_memory executable not found."
-fi
-
-# ============================================================
-# Start container command (Docker CMD)
-# ============================================================
-
-echo "[INIT] Starting container command..."
-
-cd "$SERVER_DIR"
-
-if [[ "$#" -eq 0 ]]; then
-    echo "[ERROR] No CMD was provided to the entrypoint."
+if [[ "$(id -u)" != "$PUID" || "$(id -g)" != "$PGID" ]]; then
+    echo "[ERROR] Entrypoint is not running with the requested PUID/PGID ($PUID:$PGID)."
     exit 1
 fi
 
-exec "$@"
+echo "[INIT] Effective umask: $(umask)"
+
+if [[ "${1:-}" == "--initialize-only" ]]; then
+    initialize_eqemu
+    exit 0
+fi
+
+initialize_eqemu
+start_container_command "$@"
