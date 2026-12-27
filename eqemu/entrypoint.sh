@@ -187,15 +187,16 @@ else
 fi
 
 # ============================================================
-# Start EQEmu services
+# Start container command (Docker CMD)
 # ============================================================
 
-echo "[INIT] Starting EQEmu..."
+echo "[INIT] Starting container command..."
 
 cd "$SERVER_DIR"
 
-if [[ "$#" -gt 0 ]]; then
-    exec "$@"
-else
-    exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf
+if [[ "$#" -eq 0 ]]; then
+    echo "[ERROR] No CMD was provided to the entrypoint."
+    exit 1
 fi
+
+exec "$@"
