@@ -22,6 +22,29 @@ initialize_eqemu() {
         mkdir -p "$SERVER_DIR/$DIR"
     done
 
+    for DIR in assets mods; do
+        SOURCE="/opt/eqemu/defaults/$DIR"
+        TARGET="$SERVER_DIR/$DIR"
+
+        if [[ ! -d "$SOURCE" ]]; then
+            echo "[ERROR] Packaged defaults directory is missing: $SOURCE"
+            exit 1
+        fi
+
+        echo "[INIT] Seeding missing defaults into $TARGET..."
+        cp -Rn "$SOURCE/." "$TARGET/"
+    done
+
+    if [[ ! -f "$SERVER_DIR/login.json" ]]; then
+        if [[ ! -f /opt/eqemu/defaults/login.json ]]; then
+            echo "[ERROR] Packaged Login Server default is missing."
+            exit 1
+        fi
+
+        echo "[INIT] Seeding default Login Server configuration..."
+        cp -n /opt/eqemu/defaults/login.json "$SERVER_DIR/login.json"
+    fi
+
     if [[ -x "/usr/local/bin/initialize-data.sh" ]]; then
         echo "[INIT] Initializing EQEmu data..."
         /usr/local/bin/initialize-data.sh
@@ -126,6 +149,9 @@ if [[ "$(id -u)" -eq 0 ]]; then
 
     mkdir -p "$SERVER_DIR"
     chown "$PUID:$PGID" "$SERVER_DIR"
+    if [[ -f "$SERVER_DIR/login.json" ]]; then
+        chown "$PUID:$PGID" "$SERVER_DIR/login.json"
+    fi
 
     # --------------------------------------------------------
     # Ensure data directories exist and have correct ownership

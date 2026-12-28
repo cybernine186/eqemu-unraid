@@ -158,14 +158,26 @@ RUN mkdir -p /home/eqemu/server/assets/patches \
     chown -R eqemu:eqemu /home/eqemu
 
 # ------------------------------------------------------------
+# Keep shipped content outside bind-mount targets for first-run seeding
+# ------------------------------------------------------------
+RUN mkdir -p /opt/eqemu/defaults/assets/patches \
+             /opt/eqemu/defaults/assets/opcodes \
+             /opt/eqemu/defaults/mods && \
+    chown -R eqemu:eqemu /opt/eqemu
+
+# ------------------------------------------------------------
 # Copy compiled EQEmu artifacts
 # ------------------------------------------------------------
 COPY --from=build --chown=eqemu:eqemu /build/bin /home/eqemu/server/bin
-COPY --from=build --chown=eqemu:eqemu /src/utils/patches/patch_*.conf /home/eqemu/server/assets/patches
-COPY --from=build --chown=eqemu:eqemu /src/utils/patches/*opcodes.conf /home/eqemu/server/assets/opcodes
-COPY --from=build --chown=eqemu:eqemu /src/utils/mods/* /home/eqemu/server/mods
-COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login.json /home/eqemu/server
-COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/*.conf /home/eqemu/server/assets/opcodes
+COPY --from=build --chown=eqemu:eqemu /src/utils/patches/patch_*.conf /opt/eqemu/defaults/assets/patches/
+COPY --from=build --chown=eqemu:eqemu /src/utils/patches/*opcodes.conf /opt/eqemu/defaults/assets/opcodes/
+COPY --from=build --chown=eqemu:eqemu /src/utils/mods/* /opt/eqemu/defaults/mods/
+COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login.json /opt/eqemu/defaults/login.json
+COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/*.conf /opt/eqemu/defaults/assets/opcodes/
+
+RUN cp -a /opt/eqemu/defaults/assets/. /home/eqemu/server/assets/ && \
+    cp -a /opt/eqemu/defaults/mods/. /home/eqemu/server/mods/ && \
+    cp -a /opt/eqemu/defaults/login.json /home/eqemu/server/login.json
 
 # ------------------------------------------------------------
 # Runtime configuration
