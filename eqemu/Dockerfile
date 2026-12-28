@@ -166,18 +166,21 @@ RUN mkdir -p /opt/eqemu/defaults/assets/patches \
     chown -R eqemu:eqemu /opt/eqemu
 
 # ------------------------------------------------------------
-# Copy compiled EQEmu artifacts
+# Copy EQEmu artifacts
 # ------------------------------------------------------------
 COPY --from=build --chown=eqemu:eqemu /build/bin /home/eqemu/server/bin
 COPY --from=build --chown=eqemu:eqemu /src/utils/patches/patch_*.conf /opt/eqemu/defaults/assets/patches/
 COPY --from=build --chown=eqemu:eqemu /src/utils/patches/*opcodes.conf /opt/eqemu/defaults/assets/opcodes/
 COPY --from=build --chown=eqemu:eqemu /src/utils/mods/* /opt/eqemu/defaults/mods/
-COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login.json /opt/eqemu/defaults/login.json
 COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/*.conf /opt/eqemu/defaults/assets/opcodes/
+COPY --chown=eqemu:eqemu eqemu_config.json /opt/eqemu/defaults/eqemu_config.json
+COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login.json /opt/eqemu/defaults/login.json
+COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login_schema.sql /opt/eqemu/defaults/login_schema.sql
 
 RUN cp -a /opt/eqemu/defaults/assets/. /home/eqemu/server/assets/ && \
     cp -a /opt/eqemu/defaults/mods/. /home/eqemu/server/mods/ && \
-    cp -a /opt/eqemu/defaults/login.json /home/eqemu/server/login.json
+    cp -a /opt/eqemu/defaults/login.json /home/eqemu/server/login.json && \
+    cp -a /opt/eqemu/defaults/eqemu_config.json /home/eqemu/server/eqemu_config.json
 
 # ------------------------------------------------------------
 # Runtime configuration
