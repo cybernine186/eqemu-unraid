@@ -44,6 +44,49 @@ seed_file() {
 
 
 #############################################
+# Prepare Server Directory Ownership
+#############################################
+prepare_directory_ownership() {
+
+    echo "[INIT] Preparing server directory ownership..."
+
+    # These are the directories that may be individual
+    # Unraid bind mounts or writable server directories.
+    local DIRECTORIES=(
+        "$SERVER_DIR"
+        "$SERVER_DIR/assets"
+        "$SERVER_DIR/assets/patches"
+        "$SERVER_DIR/assets/opcodes"
+        "$SERVER_DIR/mods"
+        "$SERVER_DIR/maps"
+        "$SERVER_DIR/quests"
+        "$SERVER_DIR/quests/plugins"
+        "$SERVER_DIR/quests/lua_modules"
+        "$SERVER_DIR/logs"
+        "$SERVER_DIR/shared"
+        "$SERVER_DIR/import"
+        "$SERVER_DIR/export"
+    )
+
+    for DIR in "${DIRECTORIES[@]}"; do
+
+        if [[ -d "$DIR" ]]; then
+
+            echo "[INIT] Setting directory ownership: $DIR"
+
+            # Change only the directory itself.
+            # Existing contents are not recursively changed.
+            chown "$PUID:$PGID" "$DIR"
+
+        fi
+
+    done
+
+    echo "[INIT] Directory ownership preparation completed."
+}
+
+
+#############################################
 # Initialize EQEmu
 #############################################
 initialize_eqemu() {
@@ -247,6 +290,7 @@ fi
 #############################################
 # Optional Permission Repair
 #############################################
+
 if [[ "$FIX_PERMISSIONS" == "true" ]]; then
 
     echo "[INIT] FIX_PERMISSIONS enabled."
@@ -259,7 +303,9 @@ if [[ "$FIX_PERMISSIONS" == "true" ]]; then
 else
 
     echo "[INIT] FIX_PERMISSIONS disabled."
-    echo "[INIT] Skipping ownership changes."
+    echo "[INIT] Preparing directory ownership without recursive changes."
+
+    prepare_directory_ownership
 
 fi
 
