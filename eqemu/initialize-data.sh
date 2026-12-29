@@ -154,270 +154,221 @@ initialize_repo() {
 
 
 #############################################
-# EQEmu Server Configuration
+# Generic JSON Configuration
 #############################################
-configure_eqemu() {
-    echo
-    echo "#############################################"
-    echo "# EQEmu Server Configuration"
-    echo "#############################################"
+configure_json() {
 
-	# EQEMU Server Config File
-    local CONFIG="$SERVER_DIR/eqemu_config.json"
-    local TEMP_FILE="${CONFIG}.tmp"
-
-
-    if [[ ! -f "$CONFIG" ]]; then
-        echo "[ERROR] EQEmu configuration file not found."
-        return 1
-    fi
-
-    jq \
-        --arg db_host "${EQEMU_DB_HOST:-mariadb}" \
-        --arg db_port "${EQEMU_DB_PORT:-3306}" \
-        --arg db_user "${EQEMU_DB_USER:-eqemu}" \
-        --arg db_password "${EQEMU_DB_PASSWORD:-eqemu}" \
-        --arg db_name "${EQEMU_DB_NAME:-peq}" \
-        --arg qsdb_host "${EQEMU_QS_DB_HOST:-mariadb}" \
-        --arg qsdb_port "${EQEMU_QS_DB_PORT:-3306}" \
-        --arg qsdb_user "${EQEMU_QS_DB_USER:-eqemu}" \
-        --arg qsdb_password "${EQEMU_QS_DB_PASSWORD:-eqemu}" \
-        --arg qsdb_name "${EQEMU_QS_DB_NAME:-peq}" \
-        --arg world_shortname "${EQEMU_WORLD_SHORTNAME:-Docker PEQ Installer}" \
-        --arg world_longname "${EQEMU_WORLD_LONGNAME:-Docker PEQ Installer}" \
-		--arg world_localaddress "${EQEMU_WORLD_LOCALADDRESS:-127.0.0.1}" \
-		--arg world_address "${EQEMU_WORLD_ADDRESS}" \
-		--arg world_maxclients "${EQEMU_WORLD_MAXCLIENTS:--1}" \
-		--arg world_locked "${EQEMU_WORLD_LOCKED:-false}" \
-        --arg world_key "${EQEMU_WORLD_KEY:-$(head -c 256 /dev/urandom | tr -dc 'a-zA-Z0-9' | head -c 32)}" \
-        --arg world_tcp_ip "${EQEMU_WORLD_TCP_IP:-0.0.0.0}" \
-        --arg world_tcp_port "${EQEMU_WORLD_TCP_PORT:-9001}" \
-        --arg world_telnet_ip "${EQEMU_WORLD_TELNET_IP:-0.0.0.0}" \
-        --arg world_telnet_port "${EQEMU_WORLD_TELNET_PORT:-9000}" \
-        --arg world_telnet_enabled "${EQEMU_WORLD_TELNET_ENABLED:-true}" \
-        --arg world_loginserver1_account "${EQEMU_WORLD_LOGIN1_ACCOUNT}" \
-        --arg world_loginserver1_password "${EQEMU_WORLD_LOGIN1_PASSWORD}" \
-        --arg world_loginserver1_legacy "${EQEMU_WORLD_LOGIN1_LEGACY}" \
-        --arg world_loginserver1_host "${EQEMU_WORLD_LOGIN1_HOST}" \
-        --arg world_loginserver1_port "${EQEMU_WORLD_LOGIN1_PORT}" \
-        --arg world_loginserver2_account "${EQEMU_WORLD_LOGIN2_ACCOUNT}" \
-        --arg world_loginserver2_password "${EQEMU_WORLD_LOGIN2_PASSWORD}" \
-        --arg world_loginserver2_legacy "${EQEMU_WORLD_LOGIN2_LEGACY}" \
-        --arg world_loginserver2_host "${EQEMU_WORLD_LOGIN2_HOST}" \
-        --arg world_loginserver2_port "${EQEMU_WORLD_LOGIN2_PORT}" \
-        --arg world_loginserver3_account "${EQEMU_WORLD_LOGIN3_ACCOUNT}" \
-        --arg world_loginserver3_password "${EQEMU_WORLD_LOGIN3_PASSWORD}" \
-        --arg world_loginserver3_legacy "${EQEMU_WORLD_LOGIN3_LEGACY}" \
-        --arg world_loginserver3_host "${EQEMU_WORLD_LOGIN3_HOST}" \
-        --arg world_loginserver3_port "${EQEMU_WORLD_LOGIN3_PORT}" \
-        --arg ucs_host "${EQEMU_UCS_HOST:-}" \
-        --arg ucs_port "${EQEMU_UCS_PORT:-7778}" \
-        --arg zones_defaultstatus "${EQEMU_ZONES_DEFAULTSTATUS:-0}" \
-        --arg zones_port_low "${EQEMU_ZONES_PORT_LOW:-7000}" \
-        --arg zones_port_high "${EQEMU_ZONES_PORT_HIGH:-7400}" \
-		--arg plugins_dir "${EQEMU_PLUGINS_DIR:-quests/plugins/}" \
-		--arg lua_modules_dir "${EQEMU_LUA_MODULES_DIR:-quests/lua_modules/}" \
-		--arg zone_exe "bin/zone" \
-		--arg disable_config_checks "${EQEMU_DISABLE_CONFIG_CHECKS}" \
-        '
-        .server.database.host = $db_host |
-        .server.database.port = $db_port |
-        .server.database.username = $db_user |
-        .server.database.password = $db_password |
-        .server.database.db = $db_name |
-
-        .server.qsdatabase.host = $qsdb_host |
-        .server.qsdatabase.port = $qsdb_port |
-        .server.qsdatabase.username = $qsdb_user |
-        .server.qsdatabase.password = $qsdb_password |
-        .server.qsdatabase.db = $qsdb_name |
-
-        .server.world.shortname = $world_shortname |
-        .server.world.longname = $world_longname |
-		.server.world.localaddress = $world_localaddress |
-		.server.world.address = $world_address |
-		.server.world.maxclients = $world_maxclients |
-		.server.world.locked = $world_locked |
-        .server.world.key = $world_key |
-        .server.world.tcp.ip = $world_tcp_ip |
-        .server.world.tcp.port = $world_tcp_port |
-        .server.world.telnet.ip = $world_telnet_ip |
-        .server.world.telnet.port = $world_telnet_port |
-        .server.world.telnet.enabled = $world_telnet_enabled |
-        .server.world.loginserver1.account = $world_loginserver1_account |
-        .server.world.loginserver1.password = $world_loginserver1_password |
-        .server.world.loginserver1.legacy = $world_loginserver1_legacy |
-        .server.world.loginserver1.host = $world_loginserver1_host |
-        .server.world.loginserver1.port = $world_loginserver1_port |
-        .server.world.loginserver2.account = $world_loginserver2_account |
-        .server.world.loginserver2.password = $world_loginserver2_password |
-        .server.world.loginserver2.legacy = $world_loginserver2_legacy |
-        .server.world.loginserver2.host = $world_loginserver2_host |
-        .server.world.loginserver2.port = $world_loginserver2_port |
-		.server.world.loginserver3.account = $world_loginserver3_account |
-        .server.world.loginserver3.password = $world_loginserver3_password |
-        .server.world.loginserver3.legacy = $world_loginserver3_legacy |
-        .server.world.loginserver3.host = $world_loginserver3_host |
-        .server.world.loginserver3.port = $world_loginserver3_port |
-        .server.ucs.host = $ucs_host |
-        .server.ucs.port = $ucs_port |
-        .server.zones.defaultstatus = $zones_defaultstatus |
-        .server.zones.ports.low = $zones_port_low |
-        .server.zones.ports.high = $zones_port_high |
-        .server.directories.plugins = $plugins_dir |
-        .server.directories.lua_modules = $lua_modules_dir |
-		.server.launcher.exe = $zone_exe |
-		.server.disable_config_checks = $disable_config_checks
-        ' "$CONFIG" > "$TEMP_FILE"
-
-    # Replace the original only after jq succeeds.
-    jq empty "$TEMP_FILE"
-    mv "$TEMP_FILE" "$CONFIG"
-
-    echo "[INIT] EQEmu configuration updated successfully."
-}
-
-
-#############################################
-# Login Server Configuration
-#############################################
-configure_login_config() {
-    echo
-    echo "#############################################"
-    echo "# Login Server Configuration"
-    echo "#############################################"
-	
-	# Login Config File
-    local CONFIG_FILE="$SERVER_DIR/login.json"
+    local CONFIG="$1"
+    local PREFIX="$2"
+    local LABEL="$3"
     local TEMP_FILE
 
-    # Database configuration
-    local DB_HOST="${EQEMU_LOGIN_DB_HOST:-mariadb}"
-    local DB_PORT="${EQEMU_LOGIN_DB_PORT:-3306}"
-    local DB_NAME="${EQEMU_LOGIN_DB_NAME:-peq}"
-    local DB_USER="${EQEMU_LOGIN_DB_USER:-eqemu}"
-    local DB_PASSWORD="${EQEMU_LOGIN_DB_PASSWORD:-eqemu}"
+    echo
+    echo "#############################################"
+    echo "# ${LABEL} Configuration"
+    echo "#############################################"
 
-    # Account configuration
-    local AUTO_CREATE_ACCOUNTS="${EQEMU_LOGIN_AUTO_CREATE_ACCOUNTS:-true}"
+    if [[ -z "$CONFIG" || -z "$PREFIX" || -z "$LABEL" ]]; then
+        echo "[ERROR] configure_json requires: file, prefix, and label."
+        return 1
+    fi
 
-    # World server configuration
-    local UNREGISTERED_ALLOWED="${EQEMU_LOGIN_UNREGISTERED_ALLOWED:-true}"
-    local SHOW_PLAYER_COUNT="${EQEMU_LOGIN_SHOW_PLAYER_COUNT:-false}"
-    local DEV_TEST_BOTTOM="${EQEMU_LOGIN_DEV_TEST_BOTTOM:-false}"
-    local SPECIAL_CHARACTER_BOTTOM="${EQEMU_LOGIN_SPECIAL_CHARACTER_BOTTOM:-false}"
-    local REJECT_DUPLICATE_SERVERS="${EQEMU_LOGIN_REJECT_DUPLICATE_SERVERS:-false}"
+    if [[ ! -f "$CONFIG" ]]; then
+        echo "[ERROR] Configuration file not found: $CONFIG"
+        return 1
+    fi
 
-    # Web API configuration
-    local WEB_API_ENABLED="${EQEMU_LOGIN_WEB_API_ENABLED:-true}"
-    local WEB_API_PORT="${EQEMU_LOGIN_WEB_API_PORT:-6000}"
+    echo "[INIT] Applying environment configuration..."
+    echo "[INIT] Environment prefix: ${PREFIX}"
 
-    # Security configuration
-    local SECURITY_MODE="${EQEMU_LOGIN_SECURITY_MODE:-14}"
-    local ALLOW_PASSWORD_LOGIN="${EQEMU_LOGIN_ALLOW_PASSWORD:-true}"
-    local ALLOW_TOKEN_LOGIN="${EQEMU_LOGIN_ALLOW_TOKEN:-true}"
-
-    # Logging configuration
-    local LOG_TRACE="${EQEMU_LOGIN_LOG_TRACE:-false}"
-    local WORLD_TRACE="${EQEMU_LOGIN_WORLD_TRACE:-false}"
-    local DUMP_PACKETS_IN="${EQEMU_LOGIN_DUMP_PACKETS_IN:-false}"
-    local DUMP_PACKETS_OUT="${EQEMU_LOGIN_DUMP_PACKETS_OUT:-false}"
-
-    # Client configuration
-    local TITANIUM_PORT="${EQEMU_LOGIN_TITANIUM_PORT:-5998}"
-    local TITANIUM_OPCODES="${EQEMU_LOGIN_TITANIUM_OPCODES:-login_opcodes.conf}"
-
-    local SOD_PORT="${EQEMU_LOGIN_SOD_PORT:-5999}"
-    local SOD_OPCODES="${EQEMU_LOGIN_SOD_OPCODES:-login_opcodes_sod.conf}"
-
-    local DISPLAY_EXPANSIONS="${EQEMU_LOGIN_DISPLAY_EXPANSIONS:-true}"
-    local MAX_EXPANSIONS_MASK="${EQEMU_LOGIN_MAX_EXPANSIONS_MASK:-524287}"
-
-    # Update configuration
-    echo "[INIT] Configuring Login Server..."
-
-    TEMP_FILE=$(mktemp "${CONFIG_FILE}.XXXXXX")
+    TEMP_FILE=$(mktemp "${CONFIG}.XXXXXX") || {
+        echo "[ERROR] Could not create temporary configuration file."
+        return 1
+    }
 
     if ! jq \
-        --arg db_host "$DB_HOST" \
-        --arg db_port "$DB_PORT" \
-        --arg db_name "$DB_NAME" \
-        --arg db_user "$DB_USER" \
-        --arg db_password "$DB_PASSWORD" \
-        --argjson auto_create "$AUTO_CREATE_ACCOUNTS" \
-        --argjson unregistered "$UNREGISTERED_ALLOWED" \
-        --argjson player_count "$SHOW_PLAYER_COUNT" \
-        --argjson dev_test "$DEV_TEST_BOTTOM" \
-        --argjson special_character "$SPECIAL_CHARACTER_BOTTOM" \
-        --argjson reject_duplicates "$REJECT_DUPLICATE_SERVERS" \
-        --argjson web_api_enabled "$WEB_API_ENABLED" \
-        --argjson web_api_port "$WEB_API_PORT" \
-        --argjson security_mode "$SECURITY_MODE" \
-        --argjson password_login "$ALLOW_PASSWORD_LOGIN" \
-        --argjson token_login "$ALLOW_TOKEN_LOGIN" \
-        --argjson log_trace "$LOG_TRACE" \
-        --argjson world_trace "$WORLD_TRACE" \
-        --argjson dump_in "$DUMP_PACKETS_IN" \
-        --argjson dump_out "$DUMP_PACKETS_OUT" \
-        --argjson titanium_port "$TITANIUM_PORT" \
-        --arg titanium_opcodes "$TITANIUM_OPCODES" \
-        --argjson sod_port "$SOD_PORT" \
-        --arg sod_opcodes "$SOD_OPCODES" \
-        --argjson display_expansions "$DISPLAY_EXPANSIONS" \
-        --argjson expansions_mask "$MAX_EXPANSIONS_MASK" \
+        --arg prefix "$PREFIX" \
         '
-        .database.host = $db_host |
-        .database.port = $db_port |
-        .database.db = $db_name |
-        .database.user = $db_user |
-        .database.password = $db_password |
+        reduce (
+            env
+            | to_entries[]
+            | select(
+                (.key | startswith($prefix))
+                and (.key | length > ($prefix | length))
+            )
+        ) as $entry
+        (
+            .;
 
-        .account.auto_create_accounts = $auto_create |
+            (
+                $entry.key[($prefix | length):]
+                | split("__")
+                | map(ascii_downcase)
+            ) as $path
 
-        .worldservers.unregistered_allowed = $unregistered |
-        .worldservers.show_player_count = $player_count |
-        .worldservers.dev_test_servers_list_bottom = $dev_test |
-        .worldservers.special_character_start_list_bottom = $special_character |
-        .worldservers.reject_duplicate_servers = $reject_duplicates |
+            | setpath($path; $entry.value)
+        )
+        ' "$CONFIG" > "$TEMP_FILE"; then
 
-        .web_api.enabled = $web_api_enabled |
-        .web_api.port = $web_api_port |
-
-        .security.mode = $security_mode |
-        .security.allow_password_login = $password_login |
-        .security.allow_token_login = $token_login |
-
-        .logging.trace = $log_trace |
-        .logging.world_trace = $world_trace |
-        .logging.dump_packets_in = $dump_in |
-        .logging.dump_packets_out = $dump_out |
-
-        .client_configuration.titanium_port = $titanium_port |
-        .client_configuration.titanium_opcodes = $titanium_opcodes |
-        .client_configuration.sod_port = $sod_port |
-        .client_configuration.sod_opcodes = $sod_opcodes |
-        .client_configuration.display_expansions = $display_expansions |
-        .client_configuration.max_expansions_mask = $expansions_mask
-        ' "$CONFIG_FILE" > "$TEMP_FILE"; then
-
-        echo "[ERROR] Failed to configure Login Server JSON."
+        echo "[ERROR] Failed to generate ${LABEL} configuration."
         rm -f "$TEMP_FILE"
         return 1
     fi
 
-    # Validate and replace configuration
+    # Validate generated JSON.
     if ! jq empty "$TEMP_FILE"; then
-        echo "[ERROR] Login Server configuration validation failed."
+        echo "[ERROR] Generated ${LABEL} configuration is invalid."
         rm -f "$TEMP_FILE"
         return 1
     fi
 
-    mv "$TEMP_FILE" "$CONFIG_FILE"
+    # Replace original configuration.
+    if ! mv "$TEMP_FILE" "$CONFIG"; then
+        echo "[ERROR] Failed to replace ${LABEL} configuration."
+        rm -f "$TEMP_FILE"
+        return 1
+    fi
 
-    echo "[INIT] Login Server configuration completed."
-    echo "[INIT] Configuration: $CONFIG_FILE"
+    echo "[INIT] ${LABEL} configuration updated successfully."
+    echo "[INIT] Configuration: ${CONFIG}"
+
+    return 0
 }
 
+
+    local CONFIG="$1"
+    local PREFIX="$2"
+    local LABEL="$3"
+    local TEMP_FILE
+
+    echo
+    echo "#############################################"
+    echo "# ${LABEL} Configuration"
+    echo "#############################################"
+
+    if [[ -z "$CONFIG" || -z "$PREFIX" || -z "$LABEL" ]]; then
+        echo "[ERROR] configure_json requires: file, prefix, and label."
+        return 1
+    fi
+
+    if [[ ! -f "$CONFIG" ]]; then
+        echo "[ERROR] Configuration file not found: $CONFIG"
+        return 1
+    fi
+
+    echo "[INIT] Applying environment configuration..."
+    echo "[INIT] Environment prefix: ${PREFIX}"
+
+    TEMP_FILE=$(mktemp "${CONFIG}.XXXXXX") || {
+        echo "[ERROR] Could not create temporary configuration file."
+        return 1
+    }
+
+    if ! jq \
+        --arg prefix "$PREFIX" \
+        '
+        reduce (
+            env
+            | to_entries[]
+            | select(
+                (.key | startswith($prefix))
+                and (.key | length > ($prefix | length))
+            )
+        ) as $entry
+        (
+            .;
+
+            (
+                $entry.key[($prefix | length):]
+                | split("__")
+            ) as $parts
+
+            | ($parts[-1]) as $marker
+
+            | (
+                if (
+                    ["BOOL", "NUMBER", "JSON"]
+                    | index($marker)
+                ) != null
+                then $parts[0:-1]
+                else $parts
+                end
+                | map(ascii_downcase)
+            ) as $path
+
+            | (
+                if $marker == "BOOL" then
+
+                    if $entry.value == "true" then
+                        true
+                    elif $entry.value == "false" then
+                        false
+                    else
+                        error(
+                            "Invalid boolean value for "
+                            + $entry.key
+                            + ": "
+                            + $entry.value
+                        )
+                    end
+
+                elif $marker == "NUMBER" then
+
+                    try (
+                        $entry.value | tonumber
+                    ) catch (
+                        error(
+                            "Invalid numeric value for "
+                            + $entry.key
+                            + ": "
+                            + $entry.value
+                        )
+                    )
+
+                elif $marker == "JSON" then
+
+                    try (
+                        $entry.value | fromjson
+                    ) catch (
+                        error(
+                            "Invalid JSON value for "
+                            + $entry.key
+                        )
+                    )
+
+                else
+                    $entry.value
+                end
+            ) as $value
+
+            | setpath($path; $value)
+        )
+        ' "$CONFIG" > "$TEMP_FILE"; then
+
+        echo "[ERROR] Failed to generate ${LABEL} configuration."
+        rm -f "$TEMP_FILE"
+        return 1
+    fi
+
+    # Validate generated JSON.
+    if ! jq empty "$TEMP_FILE"; then
+        echo "[ERROR] Generated ${LABEL} configuration is invalid."
+        rm -f "$TEMP_FILE"
+        return 1
+    fi
+
+    # Replace original configuration.
+    if ! mv "$TEMP_FILE" "$CONFIG"; then
+        echo "[ERROR] Failed to replace ${LABEL} configuration."
+        rm -f "$TEMP_FILE"
+        return 1
+    fi
+
+    echo "[INIT] ${LABEL} configuration updated successfully."
+    echo "[INIT] Configuration: ${CONFIG}"
+
+    return 0
+}
 
 #############################################
 # Initialize PEQ Database
@@ -658,8 +609,16 @@ initialize_repo \
     "https://github.com/ProjectEQ/projecteqquests.git" \
     "$SERVER_DIR/quests"
 
-configure_eqemu
-configure_login_config
+configure_json \
+    "$SERVER_DIR/eqemu_config.json" \
+    "EQEMU_CFG__" \
+    "EQEmu Server" || exit 1
+
+configure_json \
+    "$SERVER_DIR/login.json" \
+    "EQEMU_LOGIN_CFG__" \
+    "Login Server" || exit 1
+
 initialize_peq_database
 initialize_login_database
 
