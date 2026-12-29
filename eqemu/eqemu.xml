@@ -296,7 +296,7 @@
 	        Mask="false"/>
 	<!-- Login Server Database -->
 	<Config Name="Login Database Host"
-	        Target="EQEMU_LOGIN_CFG__DATABASE___HOST"
+	        Target="EQEMU_LOGIN_CFG__DATABASE__HOST"
 	        Default="localhost"
 	        Mode=""
 	        Description="Login Database Host"
@@ -305,7 +305,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Database Port"
-	        Target="EQEMU_LOGIN_CFG__DATABASE___PORT"
+	        Target="EQEMU_LOGIN_CFG__DATABASE__PORT"
 	        Default="3306"
 	        Mode=""
 	        Description="Login Database Port"
@@ -314,7 +314,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Database Name"
-	        Target="EQEMU_LOGIN_CFG__DATABASE___NAME"
+	        Target="EQEMU_LOGIN_CFG__DATABASE__DB"
 	        Default="eqemu"
 	        Mode=""
 	        Description="Login Database Name"
@@ -323,7 +323,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Database User"
-	        Target="EQEMU_LOGIN_CFG__DATABASE___USER"
+	        Target="EQEMU_LOGIN_CFG__DATABASE__USER"
 	        Default="eqemu"
 	        Mode=""
 	        Description="Login Database Username"
@@ -332,7 +332,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Database Password"
-	        Target="EQEMU_LOGIN_CFG__DATABASE___PASSWORD"
+	        Target="EQEMU_LOGIN_CFG__DATABASE__PASSWORD"
 	        Default=""
 	        Mode=""
 	        Description="Login Database Password"
@@ -814,7 +814,7 @@
 	        Mask="false"/>
 	<!-- Login Server -->
 	<Config Name="Login Auto Create Accounts"
-	        Target="EQEMU_LOGIN_AUTO_CREATE_ACCOUNTS"
+	        Target="EQEMU_LOGIN_CFG__ACCOUNT__AUTO_CREATE_ACCOUNTS"
 	        Default="true|false"
 	        Mode=""
 	        Description="Automatically Create Login Accounts"
@@ -823,7 +823,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Unregistered Allowed"
-	        Target="EQEMU_LOGIN_UNREGISTERED_ALLOWED"
+	        Target="EQEMU_LOGIN_CFG__WORLDSERVERS__UNREGISTERED_ALLOWED"
 	        Default="true|false"
 	        Mode=""
 	        Description="Allows worldservers to connect to your loginserver without server admin authentication"
@@ -832,7 +832,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Show Player Count"
-	        Target="EQEMU_LOGIN_SHOW_PLAYER_COUNT"
+	        Target="EQEMU_LOGIN_CFG__WORLDSERVERS__SHOW_PLAYER_COUNT"
 	        Default="false|true"
 	        Mode=""
 	        Description="Show Player Count"
@@ -841,7 +841,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Dev Test Bottom"
-	        Target="EQEMU_LOGIN_DEV_TEST_BOTTOM"
+	        Target="EQEMU_LOGIN_CFG__WORLDSERVERS__DEV_TEST_SERVERS_LIST_BOTTOM"
 	        Default="false|true"
 	        Mode=""
 	        Description="Enable Developer Test Bottom Setting"
@@ -850,7 +850,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Special Character Bottom"
-	        Target="EQEMU_LOGIN_SPECIAL_CHARACTER_BOTTOM"
+	        Target="EQEMU_LOGIN_CFG__WORLDSERVERS__SPECIAL_CHARACTER_START_LIST_BOTTOM"
 	        Default="false|true"
 	        Mode=""
 	        Description="Enable Special Character Bottom Setting"
@@ -859,7 +859,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Reject Duplicate Servers"
-	        Target="EQEMU_LOGIN_REJECT_DUPLICATE_SERVERS"
+	        Target="EQEMU_LOGIN_CFG__WORLDSERVERS__REJECT_DUPLICATE_SERVERS"
 	        Default="false|true"
 	        Mode=""
 	        Description="If enabled, rejects duplicate worldservers"
@@ -868,7 +868,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Web API Enabled"
-	        Target="EQEMU_LOGIN_WEB_API_ENABLED"
+	        Target="EQEMU_LOGIN_CFG__WEB_API__ENABLED"
 	        Default="true|false"
 	        Mode=""
 	        Description="Enable/Disable embedded webserver API"
@@ -877,7 +877,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Web API Port"
-	        Target="EQEMU_LOGIN_WEB_API_PORT"
+	        Target="EQEMU_LOGIN_CFG__WEB_API__PORT"
 	        Default="6000"
 	        Mode=""
 	        Description="Port you want the Web API to serve on (recommended not to change)"
@@ -886,7 +886,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Security Mode"
-	        Target="EQEMU_LOGIN_SECURITY_MODE"
+	        Target="EQEMU_LOGIN_CFG__SECURITY__MODE"
 	        Default="14"
 	        Mode=""
 	        Description="Encryption mode (dont touch) (14=scrypt)"
@@ -895,7 +895,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Allow Password"
-	        Target="EQEMU_LOGIN_ALLOW_PASSWORD"
+	        Target="EQEMU_LOGIN_CFG__SECURITY__ALLOW_PASSWORD_LOGIN"
 	        Default="true|false"
 	        Mode=""
 	        Description="allows users to login via password, most cases, leave this on"
@@ -904,7 +904,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Allow Token"
-	        Target="EQEMU_LOGIN_ALLOW_TOKEN"
+	        Target="EQEMU_LOGIN_CFG__SECURITY__ALLOW_TOKEN_LOGIN"
 	        Default="true|false"
 	        Mode=""
 	        Description="Allows token based login directly from launching game"
@@ -913,7 +913,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Log Trace"
-	        Target="EQEMU_LOGIN_LOG_TRACE"
+	        Target="EQEMU_LOGIN_CFG__LOGGING__TRACE"
 	        Default="false|true"
 	        Mode=""
 	        Description="Enable Login Trace Logging"
@@ -922,7 +922,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login World Trace"
-	        Target="EQEMU_LOGIN_WORLD_TRACE"
+	        Target="EQEMU_LOGIN_CFG__LOGGING__WORLD_TRACE"
 	        Default="false|true"
 	        Mode=""
 	        Description="Debugging world to loginserver messaging"
@@ -931,7 +931,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Dump Packets In"
-	        Target="EQEMU_LOGIN_DUMP_PACKETS_IN"
+	        Target="EQEMU_LOGIN_CFG__LOGGING__DUMP_PACKETS_IN"
 	        Default="false|true"
 	        Mode=""
 	        Description="Debugging inbound packets"
@@ -940,7 +940,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Dump Packets Out"
-	        Target="EQEMU_LOGIN_DUMP_PACKETS_OUT"
+	        Target="EQEMU_LOGIN_CFG__LOGGING__DUMP_PACKETS_OUT"
 	        Default="false|true"
 	        Mode=""
 	        Description="Debugging outbound packets"
@@ -949,7 +949,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Titanium Port"
-	        Target="EQEMU_LOGIN_TITANIUM_PORT"
+	        Target="EQEMU_LOGIN_CFG__CLIENT_CONFIGURATION__TITANIUM_PORT"
 	        Default="5998"
 	        Mode=""
 	        Description="Titanium Login Port"
@@ -957,8 +957,17 @@
 	        Display="advanced"
 	        Required="true"
 	        Mask="false"/>
+	<Config Name="Login Titanium Opcodes"
+	        Target="EQEMU_LOGIN_CFG__CLIENT_CONFIGURATION__TITANIUM_OPCODES"
+	        Default="login_opcodes.conf"
+	        Mode=""
+	        Description="Titanium Login opcode configuration file."
+	        Type="Variable"
+	        Display="advanced"
+	        Required="true"
+	        Mask="false"/>
 	<Config Name="Login SoD Port"
-	        Target="EQEMU_LOGIN_SOD_PORT"
+	        Target="EQEMU_LOGIN_CFG__CLIENT_CONFIGURATION__SOD_PORT"
 	        Default="5999"
 	        Mode=""
 	        Description="Secrets of Faydwer and Later Login Port"
@@ -966,8 +975,17 @@
 	        Display="advanced"
 	        Required="true"
 	        Mask="false"/>
+	<Config Name="Login SoD Opcodes"
+	        Target="EQEMU_LOGIN_CFG__CLIENT_CONFIGURATION__SOD_OPCODES"
+	        Default="login_opcodes_sod.conf"
+	        Mode=""
+	        Description="Secrets of Faydwer and later Login opcode configuration file."
+	        Type="Variable"
+	        Display="advanced"
+	        Required="true"
+	        Mask="false"/>
 	<Config Name="Login Display Expansions"
-	        Target="EQEMU_LOGIN_DISPLAY_EXPANSIONS"
+	        Target="EQEMU_LOGIN_CFG__CLIENT_CONFIGURATION__DISPLAY_EXPANSIONS"
 	        Default="true|false"
 	        Mode=""
 	        Description="Display Expansions"
@@ -976,7 +994,7 @@
 	        Required="true"
 	        Mask="false"/>
 	<Config Name="Login Max Expansions Mask"
-	        Target="EQEMU_LOGIN_MAX_EXPANSIONS_MASK"
+	        Target="EQEMU_LOGIN_CFG__CLIENT_CONFIGURATION__MAX_EXPANSIONS_MASK"
 	        Default="524287"
 	        Mode=""
 	        Description="Maximum Expansion Mask"
