@@ -236,140 +236,6 @@ configure_json() {
 }
 
 
-    local CONFIG="$1"
-    local PREFIX="$2"
-    local LABEL="$3"
-    local TEMP_FILE
-
-    echo
-    echo "#############################################"
-    echo "# ${LABEL} Configuration"
-    echo "#############################################"
-
-    if [[ -z "$CONFIG" || -z "$PREFIX" || -z "$LABEL" ]]; then
-        echo "[ERROR] configure_json requires: file, prefix, and label."
-        return 1
-    fi
-
-    if [[ ! -f "$CONFIG" ]]; then
-        echo "[ERROR] Configuration file not found: $CONFIG"
-        return 1
-    fi
-
-    echo "[INIT] Applying environment configuration..."
-    echo "[INIT] Environment prefix: ${PREFIX}"
-
-    TEMP_FILE=$(mktemp "${CONFIG}.XXXXXX") || {
-        echo "[ERROR] Could not create temporary configuration file."
-        return 1
-    }
-
-    if ! jq \
-        --arg prefix "$PREFIX" \
-        '
-        reduce (
-            env
-            | to_entries[]
-            | select(
-                (.key | startswith($prefix))
-                and (.key | length > ($prefix | length))
-            )
-        ) as $entry
-        (
-            .;
-
-            (
-                $entry.key[($prefix | length):]
-                | split("__")
-            ) as $parts
-
-            | ($parts[-1]) as $marker
-
-            | (
-                if (
-                    ["BOOL", "NUMBER", "JSON"]
-                    | index($marker)
-                ) != null
-                then $parts[0:-1]
-                else $parts
-                end
-                | map(ascii_downcase)
-            ) as $path
-
-            | (
-                if $marker == "BOOL" then
-
-                    if $entry.value == "true" then
-                        true
-                    elif $entry.value == "false" then
-                        false
-                    else
-                        error(
-                            "Invalid boolean value for "
-                            + $entry.key
-                            + ": "
-                            + $entry.value
-                        )
-                    end
-
-                elif $marker == "NUMBER" then
-
-                    try (
-                        $entry.value | tonumber
-                    ) catch (
-                        error(
-                            "Invalid numeric value for "
-                            + $entry.key
-                            + ": "
-                            + $entry.value
-                        )
-                    )
-
-                elif $marker == "JSON" then
-
-                    try (
-                        $entry.value | fromjson
-                    ) catch (
-                        error(
-                            "Invalid JSON value for "
-                            + $entry.key
-                        )
-                    )
-
-                else
-                    $entry.value
-                end
-            ) as $value
-
-            | setpath($path; $value)
-        )
-        ' "$CONFIG" > "$TEMP_FILE"; then
-
-        echo "[ERROR] Failed to generate ${LABEL} configuration."
-        rm -f "$TEMP_FILE"
-        return 1
-    fi
-
-    # Validate generated JSON.
-    if ! jq empty "$TEMP_FILE"; then
-        echo "[ERROR] Generated ${LABEL} configuration is invalid."
-        rm -f "$TEMP_FILE"
-        return 1
-    fi
-
-    # Replace original configuration.
-    if ! mv "$TEMP_FILE" "$CONFIG"; then
-        echo "[ERROR] Failed to replace ${LABEL} configuration."
-        rm -f "$TEMP_FILE"
-        return 1
-    fi
-
-    echo "[INIT] ${LABEL} configuration updated successfully."
-    echo "[INIT] Configuration: ${CONFIG}"
-
-    return 0
-}
-
 #############################################
 # Initialize PEQ Database
 #############################################
@@ -381,11 +247,11 @@ initialize_peq_database() (
 
     local URL="https://db.eqemu.dev/latest"
 
-    local DB_HOST="${EQEMU_DB_HOST:-mariadb}"
-    local DB_PORT="${EQEMU_DB_PORT:-3306}"
-    local DB_USER="${EQEMU_DB_USER:-eqemu}"
-    local DB_PASSWORD="${EQEMU_DB_PASSWORD:-}"
-    local DB_NAME="${EQEMU_DB_NAME:-peq}"
+    local DB_HOST="${EQEMU_CFG__SERVER__DATABASE__HOST:-mariadb}"
+    local DB_PORT="${EQEMU_CFG__SERVER__DATABASE__PORT:-3306}"
+    local DB_USER="${EQEMU_CFG__SERVER__DATABASE__USERNAME:-eqemu}"
+    local DB_PASSWORD="${EQEMU_CFG__SERVER__DATABASE__PASSWORD:-}"
+    local DB_NAME="${EQEMU_CFG__SERVER__DATABASE__DB:-peq}"
 
     local TEMP_DIR
     local SQL_FILE
@@ -543,18 +409,13 @@ initialize_login_database() {
 	
     local SCHEMA_FILE="/ops/eqemu/defaults/login_schema.sql"
 
-    local DB_HOST="${EQEMU_LOGIN_DB_HOST:-mariadb}"
-    local DB_PORT="${EQEMU_LOGIN_DB_PORT:-3306}"
-    local DB_USER="${EQEMU_LOGIN_DB_USER:-eqemu}"
-    local DB_PASSWORD="${EQEMU_LOGIN_DB_PASSWORD:-eqemu}"
-    local DB_NAME="${EQEMU_LOGIN_DB_NAME:-peq}"
+    local DB_HOST="${EQEMU_LOGIN_CFG__DATABASE__HOST:-mariadb}"
+    local DB_PORT="${EQEMU_LOGIN_CFG__DATABASE__PORT:-3306}"
+    local DB_USER="${EQEMU_LOGIN_CFG__DATABASE__USER:-eqemu}"
+    local DB_PASSWORD="${EQEMU_LOGIN_CFG__DATABASE__PASSWORD:-eqemu}"
+    local DB_NAME="${EQEMU_LOGIN_CFG__DATABASE__DB:-peq}"
 
     local TABLE_COUNT
-
-    echo
-    echo "#############################################"
-    echo "# Login Server Database Initialization"
-    echo "#############################################"
 
     # Check existing schema
     TABLE_COUNT=$(mariadb_exec \
