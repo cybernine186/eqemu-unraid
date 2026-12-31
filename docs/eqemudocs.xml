@@ -1,0 +1,118 @@
+<?xml version="1.0"?>
+<Container version="2">
+	<Name>EQEmuDocs</Name>
+	<Repository>ghcr.io/cybernine186/eqemudocs</Repository>
+	<Registry>https://ghcr.io</Registry>
+	<Network>bridge</Network>
+	<ExtraNetworks/>
+	<MyIP/>
+	<MyMAC/>
+	<Shell>sh</Shell>
+	<Privileged>false</Privileged>
+	<Support/>
+	<Project/>
+	<ReadMe/>
+	<Overview/>
+	<Category/>
+	<WebUI>http://[IP]:[PORT:8081]</WebUI>
+	<TemplateURL>https://raw.githubusercontent.com/cybernine186/eqemu-unraid/main/docs/eqemudocs.xml</TemplateURL>
+	<Icon>https://raw.githubusercontent.com/cybernine186/eqemu-unraid/main/docs/icon.png</Icon>
+	<ExtraParams/>
+	<PostArgs/>
+	<CPUset/>
+	<Memory/>
+	<DonateText/>
+	<DonateLink/>
+	<Requires/>
+	<Config Name="Site URL"
+	        Target="SITE_URL"
+	        Default="http://YOUR-UNRAID-IP:8081"
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="Environment Production"
+	        Target="ENV_PROD"
+	        Default="true|false"
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="HTTP Port"
+	        Target="8081"
+	        Default="8081"
+	        Mode="tcp"
+	        Description=""
+	        Type="Port"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="Discord Webhook URL"
+	        Target="DISCORD_WEBHOOK_URL"
+	        Default=""
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="MKDOCS_GIT_COMMITTERS_APIKEY"
+	        Target="MKDOCS_GIT_COMMITTERS_APIKEY"
+	        Default=""
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="DB_HOST"
+	        Target="DB_HOST"
+	        Default=""
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="DB_USER"
+	        Target="DB_USER"
+	        Default=""
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="DB_PASSWORD"
+	        Target="DB_PASSWORD"
+	        Default=""
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="DB_NAME"
+	        Target="DB_NAME"
+	        Default=""
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<Config Name="DB_PORT"
+	        Target="DB_PORT"
+	        Default=""
+	        Mode=""
+	        Description=""
+	        Type="Variable"
+	        Display="always"
+	        Required="false"
+	        Mask="false"/>
+	<TailscaleStateDir/>
+</Container>
