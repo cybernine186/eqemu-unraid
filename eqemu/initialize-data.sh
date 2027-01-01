@@ -4,44 +4,6 @@ set -euo pipefail
 SERVER_DIR="/home/eqemu/server"
 
 
-#############################################
-# Common Utility Functions
-#############################################
-
-# Download a file
-download_file() {
-    local URL="$1"
-    local DESTINATION="$2"
-    local DEST_DIR
-
-    DEST_DIR="$(dirname "$DESTINATION")"
-
-    echo "[DOWNLOAD] $URL"
-
-    mkdir -p "$DEST_DIR"
-
-    if ! curl -fSL \
-        --retry 3 \
-        --retry-delay 5 \
-        --connect-timeout 15 \
-        "$URL" \
-        -o "$DESTINATION"; then
-
-        rm -f "$DESTINATION"
-        echo "[ERROR] Download failed: $URL"
-        return 1
-    fi
-
-    if [[ ! -s "$DESTINATION" ]]; then
-        rm -f "$DESTINATION"
-        echo "[ERROR] Downloaded file is empty: $DESTINATION"
-        return 1
-    fi
-
-    echo "[DOWNLOAD] Download completed: $DESTINATION"
-}
-
-
 # Execute a MariaDB command
 #
 # Arguments:
@@ -71,42 +33,9 @@ mariadb_exec() {
 }
 
 
-# Import an SQL file into a MariaDB database
-#
-# Arguments:
-#   1. SQL file
-#   2. Host
-#   3. Port
-#   4. Username
-#   5. Password
-#   6. Database
-#
-import_sql() {
-    local SQL_FILE="$1"
-
-    shift
-
-    if [[ ! -f "$SQL_FILE" ]]; then
-        echo "[ERROR] SQL file not found: $SQL_FILE"
-        return 1
-    fi
-
-    if [[ ! -s "$SQL_FILE" ]]; then
-        echo "[ERROR] SQL file is empty: $SQL_FILE"
-        return 1
-    fi
-
-    echo "[DATABASE] Importing: $(basename "$SQL_FILE")"
-
-    if ! mariadb_exec "$@" < "$SQL_FILE"; then
-        echo "[ERROR] SQL import failed: $SQL_FILE"
-        return 1
-    fi
-
-    echo "[DATABASE] Successfully imported: $(basename "$SQL_FILE")"
-}
-
-
+#############################################
+# Initialize Git Repo
+#############################################
 initialize_repo() {
     local NAME="$1"
     local REPO="$2"
@@ -237,109 +166,304 @@ configure_json() {
 
 
 #############################################
-# Initialize PEQ Database
+# Initialize Database From Schema
 #############################################
-initialize_peq_database() (
+initialize_database() {
+
+    if [[ "$#" -lt 9 ]]; then
+        echo "[ERROR] initialize_database requires at least 9 arguments."
+        echo "[ERROR] Usage: initialize_database <name> <enabled> <schema> <host> <port> <user> <password> <database> <table1> [table2...]"
+        return 1
+    fi
+
+    local DB_LABEL="$1"
+    local SERVICE_ENABLED="$2"
+    local SCHEMA_FILE="$3"
+    local DB_HOST="$4"
+    local DB_PORT="$5"
+    local DB_USER="$6"
+    local DB_PASSWORD="$7"
+    local DB_NAME="$8"
+
+    shift 8
+
+    local REQUIRED_TABLES=("$@")
+    local REQUIRED_COUNT="${#REQUIRED_TABLES[@]}"
+    local TABLE_COUNT
+    local TABLE_LIST=""
+    local TABLE
+    local EXISTS
+
     echo
     echo "#############################################"
-    echo "# Initialize PEQ Database"
+    echo "# Initialize ${DB_LABEL} Database"
     echo "#############################################"
 
-    local URL="https://db.eqemu.dev/latest"
-
-    local DB_HOST="${EQEMU_CFG__SERVER__DATABASE__HOST:-mariadb}"
-    local DB_PORT="${EQEMU_CFG__SERVER__DATABASE__PORT:-3306}"
-    local DB_USER="${EQEMU_CFG__SERVER__DATABASE__USERNAME:-eqemu}"
-    local DB_PASSWORD="${EQEMU_CFG__SERVER__DATABASE__PASSWORD:-}"
-    local DB_NAME="${EQEMU_CFG__SERVER__DATABASE__DB:-peq}"
-
-    local TEMP_DIR
-    local SQL_FILE
-    local TABLE_EXISTS
-
-    local SQL_FILES=(
-        "create_tables_content.sql"
-        "create_tables_system.sql"
-        "create_tables_state.sql"
-        "create_tables_player.sql"
-        "create_tables_login.sql"
-    )
-
-    local CHECK_TABLES=(
-        "zone"
-        "chatchannels"
-        "buyer"
-        "account"
-        "login_server_list_types"
-    )
-
-    # Temporary directory
-    TEMP_DIR="$(mktemp -d)"
-
-    # Automatically clean up when this function exits.
-    trap 'rm -rf -- "$TEMP_DIR"' EXIT
-
-    # Identify missing table groups
-    local MISSING_FILES=()
-    local MISSING_TABLES=()
-
-    for i in "${!SQL_FILES[@]}"; do
-        local TABLE="${CHECK_TABLES[$i]}"
-        local FILE="${SQL_FILES[$i]}"
-
-        TABLE_EXISTS=$(mariadb_exec \
-            "$DB_HOST" \
-            "$DB_PORT" \
-            "$DB_USER" \
-            "$DB_PASSWORD" \
-            "$DB_NAME" \
-            -Nse "SELECT COUNT(*) FROM information_schema.tables
-                  WHERE table_schema = DATABASE()
-                  AND table_name = '${TABLE}';")
-
-        if [[ "$TABLE_EXISTS" -eq 1 ]]; then
-            echo "[INIT] Table '${TABLE}' exists. Skipping ${FILE}."
-        else
-            echo "[INIT] Table '${TABLE}' missing. ${FILE} requires import."
-
-            MISSING_FILES+=("$FILE")
-            MISSING_TABLES+=("$TABLE")
-        fi
-    done
-
-    # Nothing to import
-    if [[ ${#MISSING_FILES[@]} -eq 0 ]]; then
-        echo "[INIT] All five PEQ database table groups exist."
-        echo "[INIT] Skipping database download."
+    # Check whether the associated service is enabled.
+    if [[ "$SERVICE_ENABLED" != "true" ]]; then
+        echo "[INIT] ${DB_LABEL} database initialization skipped."
+        echo "[INIT] ${DB_LABEL} service is disabled."
         return 0
     fi
 
-    # Download database archive
-    echo "[INIT] Downloading PEQ database archive..."
+    # Validate database host.
+    if [[ -z "$DB_HOST" ]]; then
+        echo "[INIT] ${DB_LABEL} database initialization skipped."
+        echo "[INIT] ${DB_LABEL} database host is not configured."
+        return 0
+    fi
 
-    download_file "$URL" "$TEMP_DIR/peq-latest.zip" || return 1
+    # Validate and build SQL table list.
+    for TABLE in "${REQUIRED_TABLES[@]}"; do
 
-    # Validate and extract archive
-    echo "[INIT] Validating PEQ database archive..."
+        if [[ ! "$TABLE" =~ ^[a-zA-Z0-9_]+$ ]]; then
+            echo "[ERROR] Invalid table name: $TABLE"
+            return 1
+        fi
 
-    if ! unzip -tq "$TEMP_DIR/peq-latest.zip"; then
-        echo "[ERROR] PEQ database archive is invalid."
+        if [[ -n "$TABLE_LIST" ]]; then
+            TABLE_LIST+=", "
+        fi
+
+        TABLE_LIST+="'${TABLE}'"
+
+    done
+
+    # Check existing database schema.
+    echo "[INIT] Checking ${DB_LABEL} database schema..."
+
+    TABLE_COUNT=$(mariadb_exec \
+        "$DB_HOST" \
+        "$DB_PORT" \
+        "$DB_USER" \
+        "$DB_PASSWORD" \
+        "$DB_NAME" \
+        -Nse "SELECT COUNT(*)
+              FROM information_schema.tables
+              WHERE table_schema = DATABASE()
+              AND table_name IN (${TABLE_LIST})") || {
+        echo "[ERROR] Unable to check ${DB_LABEL} database tables."
+        return 1
+    }
+
+    if [[ ! "$TABLE_COUNT" =~ ^[0-9]+$ ]]; then
+        echo "[ERROR] Invalid table count returned for ${DB_LABEL}: $TABLE_COUNT"
         return 1
     fi
 
+    # Skip import when all required tables exist.
+    if [[ "$TABLE_COUNT" -eq "$REQUIRED_COUNT" ]]; then
+        echo "[INIT] ${DB_LABEL} schema already exists (${TABLE_COUNT}/${REQUIRED_COUNT} tables). Skipping."
+        return 0
+    fi
+
+    echo "[INIT] ${DB_LABEL} schema is incomplete (${TABLE_COUNT}/${REQUIRED_COUNT} tables)."
+
+    # Acquire SQL file only when an import is necessary.
+    if [[ ! -s "$SCHEMA_FILE" ]]; then
+        echo "[INIT] Required SQL file is missing: $SCHEMA_FILE"
+        echo "[INIT] Acquiring database SQL files because an import is required..."
+
+        if ! acquire_database "$SCHEMA_FILE"; then
+            echo "[ERROR] Unable to acquire SQL schema for ${DB_LABEL}."
+            return 1
+        fi
+    fi
+
+    if [[ ! -s "$SCHEMA_FILE" ]]; then
+        echo "[ERROR] SQL file is missing or empty after acquisition: $SCHEMA_FILE"
+        return 1
+    fi
+
+    # Import schema.
+    echo "[DATABASE] Importing: $(basename "$SCHEMA_FILE")"
+
+    if ! mariadb_exec \
+        "$DB_HOST" \
+        "$DB_PORT" \
+        "$DB_USER" \
+        "$DB_PASSWORD" \
+        "$DB_NAME" < "$SCHEMA_FILE"; then
+
+        echo "[ERROR] SQL import failed: $SCHEMA_FILE"
+        return 1
+    fi
+
+    echo "[DATABASE] Successfully imported: $(basename "$SCHEMA_FILE")"
+
+    # Verify required tables after import.
+    echo "[INIT] Verifying ${DB_LABEL} database schema..."
+
+    TABLE_COUNT=$(mariadb_exec \
+        "$DB_HOST" \
+        "$DB_PORT" \
+        "$DB_USER" \
+        "$DB_PASSWORD" \
+        "$DB_NAME" \
+        -Nse "SELECT COUNT(*)
+              FROM information_schema.tables
+              WHERE table_schema = DATABASE()
+              AND table_name IN (${TABLE_LIST})") || {
+        echo "[ERROR] Unable to verify ${DB_LABEL} database tables."
+        return 1
+    }
+
+    if [[ ! "$TABLE_COUNT" =~ ^[0-9]+$ ]] || [[ "$TABLE_COUNT" -ne "$REQUIRED_COUNT" ]]; then
+
+        echo "[ERROR] ${DB_LABEL} schema verification failed."
+        echo "[ERROR] Expected ${REQUIRED_COUNT} tables, found ${TABLE_COUNT:-unknown}."
+
+        for TABLE in "${REQUIRED_TABLES[@]}"; do
+
+            EXISTS=$(mariadb_exec \
+                "$DB_HOST" \
+                "$DB_PORT" \
+                "$DB_USER" \
+                "$DB_PASSWORD" \
+                "$DB_NAME" \
+                -Nse "SELECT COUNT(*)
+                      FROM information_schema.tables
+                      WHERE table_schema = DATABASE()
+                      AND table_name = '${TABLE}'") || return 1
+
+            if [[ "$EXISTS" -eq 0 ]]; then
+                echo "[ERROR] Missing table: ${TABLE}"
+            fi
+
+        done
+
+        return 1
+    fi
+
+    echo "[INIT] ${DB_LABEL} database initialization completed successfully."
+    echo "[INIT] Verified ${TABLE_COUNT}/${REQUIRED_COUNT} required tables."
+
+    return 0
+}
+
+
+#############################################
+# Acquire Database SQL Files
+#############################################
+acquire_database() (
+
+    local REQUESTED_SCHEMA="${1##*/}"
+
+    echo
+    echo "#############################################"
+    echo "# Acquire Database SQL Files"
+    echo "#############################################"
+
+    local URL=${EQEMU_DATABASE_URL:-https://db.eqemu.dev/latest}
+    local DEFAULTS_DIR="/opt/eqemu/defaults/database"
+
+    local SQL_FILES=(
+        "create_tables_content.sql"
+        "create_tables_login.sql"
+        "create_tables_player.sql"
+        "create_tables_state.sql"
+        "create_tables_system.sql"
+    )
+
+    local FILE
+    local SQL_FILE
+    local TEMP_DIR
+    local MISSING_FILES=()
+
+    if [[ -z "$REQUESTED_SCHEMA" ]]; then
+        echo "[ERROR] acquire_database requires the missing SQL schema filename."
+        return 1
+    fi
+
+    if [[ ! " ${SQL_FILES[*]} " =~ " ${REQUESTED_SCHEMA} " ]]; then
+        echo "[ERROR] Schema is not supplied by the PEQ database archive: ${REQUESTED_SCHEMA}"
+        return 1
+    fi
+
+    # Ensure defaults directory exists
+    mkdir -p "$DEFAULTS_DIR" || {
+        echo "[ERROR] Unable to create defaults directory: $DEFAULTS_DIR"
+        return 1
+    }
+
+    # Check which SQL files are missing
+    for FILE in "${SQL_FILES[@]}"; do
+
+        if [[ -s "$DEFAULTS_DIR/$FILE" ]]; then
+            echo "[INIT] EQEmu SQL file already acquired: $FILE"
+        else
+            echo "[INIT] EQEmu SQL file missing: $FILE"
+            MISSING_FILES+=("$FILE")
+        fi
+
+    done
+
+    # All files already acquired
+    if [[ ${#MISSING_FILES[@]} -eq 0 ]]; then
+        echo "[INIT] All EQEmu database SQL files are already available."
+        echo "[INIT] Skipping download."
+        return 0
+    fi
+
+    # Create temporary directory
+    TEMP_DIR="$(mktemp -d)" || {
+        echo "[ERROR] Unable to create temporary directory."
+        return 1
+    }
+
+    trap 'rm -rf -- "$TEMP_DIR"' EXIT
+
+    # Download EQEmu database archive
+    echo "[INIT] Downloading EQEmu database archive..."
+    echo "[DOWNLOAD] $URL"
+
+    mkdir -p "$TEMP_DIR" || {
+        echo "[ERROR] Unable to create download directory: $TEMP_DIR"
+        return 1
+    }
+
+    if ! curl -fSL \
+        --retry 3 \
+        --retry-delay 5 \
+        --connect-timeout 15 \
+        "$URL" \
+        -o "$TEMP_DIR/database.zip"; then
+
+        rm -f "$TEMP_DIR/database.zip"
+        echo "[ERROR] Download failed: $URL"
+        echo "[ERROR] Failed to download EQEmu database archive."
+        return 1
+    fi
+
+    if [[ ! -s "$TEMP_DIR/database.zip" ]]; then
+        rm -f "$TEMP_DIR/database.zip"
+        echo "[ERROR] Downloaded EQEmu database archive is empty."
+        return 1
+    fi
+
+    echo "[DOWNLOAD] Download completed: $TEMP_DIR/database.zip"
+
+    # Validate archive
+    echo "[INIT] Validating EQEmu database archive..."
+
+    if ! unzip -tq "$TEMP_DIR/database.zip"; then
+        echo "[ERROR] EQEmu database archive is invalid."
+        return 1
+    fi
+
+    # Extract archive
     mkdir -p "$TEMP_DIR/extracted"
 
-    if ! unzip -q "$TEMP_DIR/peq-latest.zip" \
+    if ! unzip -q "$TEMP_DIR/database.zip" \
         -d "$TEMP_DIR/extracted"; then
 
-        echo "[ERROR] Failed to extract PEQ database."
+        echo "[ERROR] Failed to extract EQEmu database archive."
         return 1
     fi
 
-    # Verify required SQL files
-    local SQL_PATHS=()
-
+    # Copy missing SQL files into defaults directory
     for FILE in "${MISSING_FILES[@]}"; do
+
         SQL_FILE=$(find "$TEMP_DIR/extracted" \
             -type f \
             -name "$FILE" \
@@ -347,112 +471,166 @@ initialize_peq_database() (
             -quit)
 
         if [[ -z "$SQL_FILE" || ! -s "$SQL_FILE" ]]; then
-            echo "[ERROR] Required SQL file missing or empty: $FILE"
+            echo "[ERROR] Required SQL file missing or empty in archive: $FILE"
             return 1
         fi
 
-        SQL_PATHS+=("$SQL_FILE")
+        echo "[INIT] Acquiring SQL file: $FILE"
+
+        if ! cp -v -- "$SQL_FILE" "$DEFAULTS_DIR/$FILE"; then
+            echo "[ERROR] Failed to save SQL file: $FILE"
+            echo "[ERROR] Destination directory permissions:"
+            ls -ld "$DEFAULTS_DIR"
+            return 1
+        fi
+
     done
 
-    # Import missing SQL files
-    for i in "${!SQL_PATHS[@]}"; do
-        FILE="${MISSING_FILES[$i]}"
-        TABLE="${MISSING_TABLES[$i]}"
-        SQL_FILE="${SQL_PATHS[$i]}"
+    # Verify all required SQL files
+    for FILE in "${SQL_FILES[@]}"; do
 
-        echo "[INIT] Importing ${FILE}..."
-
-        if ! import_sql \
-            "$SQL_FILE" \
-            "$DB_HOST" \
-            "$DB_PORT" \
-            "$DB_USER" \
-            "$DB_PASSWORD" \
-            "$DB_NAME"; then
-
-            echo "[ERROR] Failed importing ${FILE}."
+        if [[ ! -s "$DEFAULTS_DIR/$FILE" ]]; then
+            echo "[ERROR] EQEmu SQL file verification failed: $FILE"
             return 1
         fi
 
-        # Verify import
-        TABLE_EXISTS=$(mariadb_exec \
-            "$DB_HOST" \
-            "$DB_PORT" \
-            "$DB_USER" \
-            "$DB_PASSWORD" \
-            "$DB_NAME" \
-            -Nse "SELECT COUNT(*) FROM information_schema.tables
-                  WHERE table_schema = DATABASE()
-                  AND table_name = '${TABLE}';")
-
-        if [[ "$TABLE_EXISTS" -ne 1 ]]; then
-            echo "[ERROR] Import completed but expected table '${TABLE}' was not found."
-            return 1
-        fi
-
-        echo "[INIT] Successfully imported ${FILE}."
     done
 
-    echo "[INIT] PEQ database initialization completed."
+    echo "[INIT] All EQEmu database SQL files acquired successfully."
+    echo "[INIT] SQL files stored in: $DEFAULTS_DIR"
+
+    return 0
 )
 
 
 #############################################
-# Initialize EQEmu Login Server Database
+# Initialize System Database
 #############################################
-initialize_login_database() {
-    echo
-    echo "#############################################"
-    echo "# Initialize EQEmu Login Server Database"
-    echo "#############################################"
-	
-	
-    local SCHEMA_FILE="/ops/eqemu/defaults/login_schema.sql"
+initialize_system_database() {
 
-    local DB_HOST="${EQEMU_LOGIN_CFG__DATABASE__HOST:-mariadb}"
-    local DB_PORT="${EQEMU_LOGIN_CFG__DATABASE__PORT:-3306}"
-    local DB_USER="${EQEMU_LOGIN_CFG__DATABASE__USER:-eqemu}"
-    local DB_PASSWORD="${EQEMU_LOGIN_CFG__DATABASE__PASSWORD:-eqemu}"
-    local DB_NAME="${EQEMU_LOGIN_CFG__DATABASE__DB:-peq}"
+    initialize_database \
+        "EQEmu System" \
+		"true" \
+        "/opt/eqemu/defaults/database/create_tables_system.sql" \
+        "${EQEMU_CFG__SERVER__DATABASE__HOST:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__PORT:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__USERNAME:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__PASSWORD:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__DB:-}" \
+        chatchannels
+}
 
-    local TABLE_COUNT
 
-    # Check existing schema
-    TABLE_COUNT=$(mariadb_exec \
+#############################################
+# Initialize Player Database
+#############################################
+initialize_player_database() {
+
+    initialize_database \
+        "EQEmu Player" \
+        "true" \
+        "/opt/eqemu/defaults/database/create_tables_player.sql" \
+        "${EQEMU_CFG__SERVER__DATABASE__HOST:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__PORT:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__USERNAME:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__PASSWORD:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__DB:-}" \
+        account
+}
+
+
+#############################################
+# Initialize State Database
+#############################################
+initialize_state_database() {
+
+    initialize_database \
+        "EQEmu State" \
+        "true" \
+        "/opt/eqemu/defaults/database/create_tables_state.sql" \
+        "${EQEMU_CFG__SERVER__DATABASE__HOST:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__PORT:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__USERNAME:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__PASSWORD:-}" \
+        "${EQEMU_CFG__SERVER__DATABASE__DB:-}" \
+        buyer
+}
+
+
+#############################################
+# Initialize Content Database
+#############################################
+initialize_content_database() {
+
+    local DB_HOST="${EQEMU_CFG__SERVER__CONTENT_DATABASE__HOST:-${EQEMU_CFG__SERVER__DATABASE__HOST:-}}"
+    local DB_PORT="${EQEMU_CFG__SERVER__CONTENT_DATABASE__PORT:-${EQEMU_CFG__SERVER__DATABASE__PORT:-}}"
+    local DB_USER="${EQEMU_CFG__SERVER__CONTENT_DATABASE__USERNAME:-${EQEMU_CFG__SERVER__DATABASE__USERNAME:-}}"
+    local DB_PASSWORD="${EQEMU_CFG__SERVER__CONTENT_DATABASE__PASSWORD:-${EQEMU_CFG__SERVER__DATABASE__PASSWORD:-}}"
+    local DB_NAME="${EQEMU_CFG__SERVER__CONTENT_DATABASE__DB:-${EQEMU_CFG__SERVER__DATABASE__DB:-}}"
+
+    initialize_database \
+        "EQEmu Content" \
+        "true" \
+        "/opt/eqemu/defaults/database/create_tables_content.sql" \
         "$DB_HOST" \
         "$DB_PORT" \
         "$DB_USER" \
         "$DB_PASSWORD" \
         "$DB_NAME" \
-        -Nse "SELECT COUNT(*) FROM information_schema.tables
-              WHERE table_schema = DATABASE()
-              AND table_name IN (
-                  'login_accounts',
-                  'login_server_admins',
-                  'login_server_list_types',
-                  'login_world_servers',
-                  'login_api_tokens'
-              )")
+        zone
+}
 
-    if [[ "$TABLE_COUNT" -eq 5 ]]; then
-        echo "[INIT] Login Server schema already exists. Skipping."
-        return 0
-    fi
 
-    # Import schema
-    echo "[INIT] Initializing Login Server database..."
+#############################################
+# Initialize QueryServ Database
+#############################################
+initialize_queryserv_database() {
 
-    import_sql \
-        "$SCHEMA_FILE" \
-        "$DB_HOST" \
-        "$DB_PORT" \
-        "$DB_USER" \
-        "$DB_PASSWORD" \
-        "$DB_NAME" || return 1
+	initialize_database \
+		"EQEmu QueryServ" \
+		"${EQEMU_ENABLE_QUERYSERV:-false}" \
+		"/opt/eqemu/defaults/database/create_tables_queryserv.sql" \
+		"${EQEMU_CFG__SERVER__QS_DATABASE__HOST:-}" \
+		"${EQEMU_CFG__SERVER__QS_DATABASE__PORT:-}" \
+		"${EQEMU_CFG__SERVER__QS_DATABASE__USERNAME:-}" \
+		"${EQEMU_CFG__SERVER__QS_DATABASE__PASSWORD:-}" \
+		"${EQEMU_CFG__SERVER__QS_DATABASE__DB:-}" \
+		player_event_aa_purchase \
+		player_event_killed_npc \
+		player_event_killed_named_npc \
+		player_event_killed_raid_npc \
+		player_event_log_settings \
+		player_event_logs \
+		player_event_loot_items \
+		player_event_merchant_purchase \
+		player_event_merchant_sell \
+		player_event_npc_handin \
+		player_event_npc_handin_entries \
+		player_event_speech \
+		player_event_trade \
+		player_event_trade_entries
+}
 
-    echo "[INIT] Login Server database initialization completed."
 
-    return 0
+#############################################
+# Initialize Login Server Database
+#############################################
+initialize_login_database() {
+
+	initialize_database \
+		"EQEmu Login" \
+		"${EQEMU_ENABLE_LOGIN_SERVER:-false}" \
+		"/opt/eqemu/defaults/database/create_tables_login.sql" \
+		"${EQEMU_LOGIN_CFG__DATABASE__HOST:-}" \
+		"${EQEMU_LOGIN_CFG__DATABASE__PORT:-}" \
+		"${EQEMU_LOGIN_CFG__DATABASE__USER:-}" \
+		"${EQEMU_LOGIN_CFG__DATABASE__PASSWORD:-}" \
+		"${EQEMU_LOGIN_CFG__DATABASE__DB:-}" \
+		login_accounts \
+		login_server_admins \
+		login_server_list_types \
+		login_world_servers \
+		login_api_tokens
 }
 
 
@@ -480,8 +658,18 @@ configure_json \
     "EQEMU_LOGIN_CFG__" \
     "Login Server" || exit 1
 
-initialize_peq_database
-initialize_login_database
+
+initialize_system_database || exit 1
+
+initialize_player_database || exit 1
+
+initialize_state_database || exit 1
+
+initialize_content_database || exit 1
+
+initialize_queryserv_database || exit 1
+
+initialize_login_database || exit 1
 
 echo ""
 echo "[INIT] Game data initialization complete."

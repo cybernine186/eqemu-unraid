@@ -66,6 +66,11 @@ prepare_directory_ownership() {
         "$SERVER_DIR/shared"
         "$SERVER_DIR/import"
         "$SERVER_DIR/export"
+        "/opt/eqemu/defaults"
+        "/opt/eqemu/defaults/assets/opcodes"
+        "/opt/eqemu/defaults/assets/patches"
+        "/opt/eqemu/defaults/mods"
+        "/opt/eqemu/defaults/database"
     )
 
     for DIR in "${DIRECTORIES[@]}"; do

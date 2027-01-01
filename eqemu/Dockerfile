@@ -154,16 +154,16 @@ RUN mkdir -p /home/eqemu/server/assets/patches \
              /home/eqemu/server/import \
              /home/eqemu/server/export \
              /home/eqemu/server/maps \
-             /home/eqemu/server/quests && \
-    chown -R eqemu:eqemu /home/eqemu
-
-# ------------------------------------------------------------
-# Keep shipped content outside bind-mount targets for first-run seeding
-# ------------------------------------------------------------
-RUN mkdir -p /opt/eqemu/defaults/assets/patches \
+             /home/eqemu/server/quests \
+             /opt/eqemu/defaults \
+             /opt/eqemu/defaults/assets/patches \
              /opt/eqemu/defaults/assets/opcodes \
-             /opt/eqemu/defaults/mods && \
-    chown -R eqemu:eqemu /opt/eqemu
+             /opt/eqemu/defaults/mods \
+             /opt/eqemu/defaults/database \
+    && chown -R eqemu:eqemu /home/eqemu \
+    && chown -R eqemu:eqemu /opt/eqemu \
+    && chmod -R u+rwX /opt/eqemu
+
 
 # ------------------------------------------------------------
 # Copy EQEmu artifacts
@@ -175,7 +175,7 @@ COPY --from=build --chown=eqemu:eqemu /src/utils/mods/* /opt/eqemu/defaults/mods
 COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/*.conf /opt/eqemu/defaults/assets/opcodes/
 COPY --chown=eqemu:eqemu eqemu_config.json /opt/eqemu/defaults/eqemu_config.json
 COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login.json /opt/eqemu/defaults/login.json
-COPY --from=build --chown=eqemu:eqemu /src/loginserver/login_util/login_schema.sql /opt/eqemu/defaults/login_schema.sql
+COPY --chown=eqemu:eqemu create_tables_queryserv.sql /opt/eqemu/defaults/database/create_tables_queryserv.sql
 
 RUN cp -a /opt/eqemu/defaults/assets/. /home/eqemu/server/assets/ && \
     cp -a /opt/eqemu/defaults/mods/. /home/eqemu/server/mods/ && \
