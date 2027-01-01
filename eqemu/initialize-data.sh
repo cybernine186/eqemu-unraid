@@ -40,7 +40,8 @@ initialize_repo() {
     local NAME="$1"
     local REPO="$2"
     local DESTINATION="$3"
-	
+    local CURRENT_REPO=""
+
     echo
     echo "#############################################"
     echo "# Initialize Repo: $NAME"
@@ -48,19 +49,51 @@ initialize_repo() {
 
     echo ""
     echo "[INIT] Checking $NAME..."
+    echo "[INIT] Repo: $REPO"
 
     # Repository already exists
     if git -C "$DESTINATION" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 
-        echo "[INIT] Existing repository found: $NAME"
-        echo "[INIT] Checking GitHub for updates..."
+        CURRENT_REPO=$(git -C "$DESTINATION" remote get-url origin) || {
+            echo "[ERROR] Unable to determine existing $NAME repository URL."
+            return 1
+        }
 
-        git -C "$DESTINATION" fetch --prune origin
+        # Repository URL has changed
+        if [[ "$CURRENT_REPO" != "$REPO" ]]; then
 
-        # Update only when a fast-forward is possible
-        git -C "$DESTINATION" merge --ff-only '@{u}'
+            echo "[WARNING] The $NAME repository URL has changed."
+            echo "[WARNING] Existing repository: $CURRENT_REPO"
+            echo "[WARNING] New repository:      $REPO"
+            echo "[WARNING] Removing existing repository and downloading the new one..."
 
-        echo "[INIT] $NAME is up to date."
+            if ! find "$DESTINATION" -mindepth 1 -exec rm -rf -- {} +; then
+                echo "[ERROR] Failed to remove existing $NAME repository."
+                return 1
+            fi
+
+            mkdir -p "$(dirname "$DESTINATION")"
+
+            if ! git clone "$REPO" "$DESTINATION"; then
+                echo "[ERROR] Failed to clone new $NAME repository."
+                return 1
+            fi
+
+            echo "[INIT] Successfully initialized $NAME from the new repository."
+
+        else
+
+            echo "[INIT] Existing repository found: $NAME"
+            echo "[INIT] Checking GitHub for updates..."
+
+            git -C "$DESTINATION" fetch --prune origin
+
+            # Update only when a fast-forward is possible
+            git -C "$DESTINATION" merge --ff-only '@{u}'
+
+            echo "[INIT] $NAME is up to date."
+
+        fi
 
     # Directory does not exist or is empty
     elif [[ ! -d "$DESTINATION" ]] || \
@@ -70,7 +103,10 @@ initialize_repo() {
 
         mkdir -p "$(dirname "$DESTINATION")"
 
-        git clone "$REPO" "$DESTINATION"
+        if ! git clone "$REPO" "$DESTINATION"; then
+            echo "[ERROR] Failed to clone $NAME repository."
+            return 1
+        fi
 
         echo "[INIT] Successfully initialized $NAME."
 
@@ -80,7 +116,6 @@ initialize_repo() {
         return 1
     fi
 }
-
 
 #############################################
 # Generic JSON Configuration
@@ -640,12 +675,12 @@ initialize_login_database() {
 
 initialize_repo \
     "Maps" \
-    "https://github.com/EQEmu/maps.git" \
+    "${EQEMU_LINK_MAPS:-https://github.com/EQEmu/maps.git}" \
     "$SERVER_DIR/maps"
 
 initialize_repo \
     "Quests" \
-    "https://github.com/ProjectEQ/projecteqquests.git" \
+    "${EQEMU_LINK_QUESTS:-https://github.com/ProjectEQ/projecteqquests.git}" \
     "$SERVER_DIR/quests"
 
 configure_json \
